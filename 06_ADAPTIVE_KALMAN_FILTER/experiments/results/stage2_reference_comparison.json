@@ -1,0 +1,648 @@
+{
+  "filter_parameters": {
+    "ema_alpha_at_reference_interval": 0.3,
+    "ema_reference_dt_s": 0.016666666666666666,
+    "max_dt_s": 0.2,
+    "measurement_noise_px2": 4.0,
+    "min_dt_s": 0.001,
+    "process_noise_px2_per_s3": 600.0
+  },
+  "scenario_parameters": {
+    "endpoint_settling_tolerance_px": 2.0,
+    "sample_rate_hz_regular_scenarios": 60.0,
+    "stationary_noise_seed": 2027,
+    "synthetic_generator_seed": 2027,
+    "synthetic_tremor_amplitude_px": 2.0,
+    "synthetic_tremor_frequency_hz": 6.0,
+    "synthetic_tremor_phase_rad": 0.3,
+    "tracking_lag_search_max_s": 0.5
+  },
+  "scenarios": {
+    "click_pause": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 0.04002194220305018,
+          "maximum_position_deviation_px": 6.192681839493687,
+          "overshoot_px": 0.0,
+          "processing_mean_us": 15.598360655737704,
+          "processing_p95_us": 17.5,
+          "rms_position_error_px": 2.7903991055142816,
+          "settling_time_s": 0.06666666666666665,
+          "tracking_lag_s": 0.0
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": 0.0,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": 0.0,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 0.046528870930228734,
+          "maximum_position_deviation_px": 6.213740110399016,
+          "overshoot_px": 6.213740110399016,
+          "processing_mean_us": 395.24754098360654,
+          "processing_p95_us": 600.1,
+          "rms_position_error_px": 2.6319119488369362,
+          "settling_time_s": 0.31666666666666665,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "click_pause",
+      "settling_tolerance_px": 2.0
+    },
+    "coordinate_discontinuity_reset": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 0.00016855865126502034,
+          "maximum_position_deviation_px": 0.7777602471797422,
+          "overshoot_px": null,
+          "processing_mean_us": 41.104918032786884,
+          "processing_p95_us": 42.3,
+          "rms_position_error_px": 0.7152650823760208,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.033333333333333326
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 0.00018023918242611431,
+          "maximum_position_deviation_px": 0.13044713234122796,
+          "overshoot_px": null,
+          "processing_mean_us": 371.2737704918033,
+          "processing_p95_us": 585.8,
+          "rms_position_error_px": 0.04501358342031778,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "coordinate_discontinuity_reset",
+      "settling_tolerance_px": 2.0
+    },
+    "diagonal_motion": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 0.0020355599867065304,
+          "maximum_position_deviation_px": 3.8888888869132474,
+          "overshoot_px": null,
+          "processing_mean_us": 30.924590163934425,
+          "processing_p95_us": 36.6,
+          "rms_position_error_px": 3.735873185199109,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.03333333333333333
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 0.0021766184468762187,
+          "maximum_position_deviation_px": 0.6522356617061377,
+          "overshoot_px": null,
+          "processing_mean_us": 318.6,
+          "processing_p95_us": 546.8,
+          "rms_position_error_px": 0.15915209843181713,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "diagonal_motion",
+      "settling_tolerance_px": 2.0
+    },
+    "direction_changes": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 26.09845651369641,
+          "maximum_position_deviation_px": 36.32216086512926,
+          "overshoot_px": null,
+          "processing_mean_us": 53.19016393442623,
+          "processing_p95_us": 100.8,
+          "rms_position_error_px": 7.094324639635342,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.03333333333333333
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 31.267361879404717,
+          "maximum_position_deviation_px": 36.8179170848786,
+          "overshoot_px": null,
+          "processing_mean_us": 517.1590163934426,
+          "processing_p95_us": 838.8,
+          "rms_position_error_px": 8.94602075334826,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.03333333333333333
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "direction_changes",
+      "settling_tolerance_px": 2.0
+    },
+    "drag_like_movement": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 0.043968095712861296,
+          "maximum_position_deviation_px": 6.999999911875221,
+          "overshoot_px": null,
+          "processing_mean_us": 15.924590163934427,
+          "processing_p95_us": 19.6,
+          "rms_position_error_px": 6.163631790239388,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.03333333333333333
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 0.040664441414974925,
+          "maximum_position_deviation_px": 5.196737453737711,
+          "overshoot_px": null,
+          "processing_mean_us": 288.9311475409836,
+          "processing_p95_us": 420.4,
+          "rms_position_error_px": 2.2642422880494864,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "drag_like_movement",
+      "settling_tolerance_px": 2.0
+    },
+    "fast_motion": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 0.050888999667663706,
+          "maximum_position_deviation_px": 19.444444434566208,
+          "overshoot_px": null,
+          "processing_mean_us": 16.16393442622951,
+          "processing_p95_us": 18.2,
+          "rms_position_error_px": 18.67936592599555,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.03333333333333333
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 0.05441546117190693,
+          "maximum_position_deviation_px": 3.261178308530681,
+          "overshoot_px": null,
+          "processing_mean_us": 434.0639344262295,
+          "processing_p95_us": 841.3,
+          "rms_position_error_px": 0.7957604921590846,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "fast_motion",
+      "settling_tolerance_px": 2.0
+    },
+    "irregular_sampling": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 0.0013638088706960595,
+          "maximum_position_deviation_px": 1.2568336237653406,
+          "overshoot_px": null,
+          "processing_mean_us": 37.393442622950815,
+          "processing_p95_us": 52.8,
+          "rms_position_error_px": 1.175943635830352,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.033
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 0.0006559006692004793,
+          "maximum_position_deviation_px": 0.22750854960341654,
+          "overshoot_px": null,
+          "processing_mean_us": 528.6032786885246,
+          "processing_p95_us": 853.3,
+          "rms_position_error_px": 0.049837421502944804,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "irregular_sampling",
+      "settling_tolerance_px": 2.0
+    },
+    "long_timestamp_gap": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 0.0002668838238844685,
+          "maximum_position_deviation_px": 0.7768911970411381,
+          "overshoot_px": null,
+          "processing_mean_us": 27.9625,
+          "processing_p95_us": 28.9,
+          "rms_position_error_px": 0.6802651798984065,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.03333333333333333
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 0.0002853765967840649,
+          "maximum_position_deviation_px": 0.1304471323412315,
+          "overshoot_px": null,
+          "processing_mean_us": 319.6675,
+          "processing_p95_us": 517.9,
+          "rms_position_error_px": 0.05557253101811144,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 40,
+      "scenario": "long_timestamp_gap",
+      "settling_tolerance_px": 2.0
+    },
+    "slow_motion": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 4.5800099700896094e-05,
+          "maximum_position_deviation_px": 0.5833333330369861,
+          "overshoot_px": null,
+          "processing_mean_us": 16.501639344262294,
+          "processing_p95_us": 18.0,
+          "rms_position_error_px": 0.5603809777798666,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.03333333333333333
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 4.897391505471508e-05,
+          "maximum_position_deviation_px": 0.09783534925592008,
+          "overshoot_px": null,
+          "processing_mean_us": 306.544262295082,
+          "processing_p95_us": 394.5,
+          "rms_position_error_px": 0.023872814764772484,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "slow_motion",
+      "settling_tolerance_px": 2.0
+    },
+    "stationary_cursor_noise": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 0.1787558829156136,
+          "maximum_position_deviation_px": 1.157747272206193,
+          "overshoot_px": null,
+          "processing_mean_us": 17.73934426229508,
+          "processing_p95_us": 27.8,
+          "rms_position_error_px": 0.5987915779601151,
+          "settling_time_s": 0.0,
+          "tracking_lag_s": 0.0
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 4.532597601666602,
+          "maximum_position_deviation_px": 2.9443985136546345,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 1.2426564966711275,
+          "settling_time_s": 0.8,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 0.19075499894490552,
+          "maximum_position_deviation_px": 1.1511401145437692,
+          "overshoot_px": null,
+          "processing_mean_us": 379.783606557377,
+          "processing_p95_us": 804.8,
+          "rms_position_error_px": 0.6542035798872703,
+          "settling_time_s": 0.0,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "stationary_cursor_noise",
+      "settling_tolerance_px": 2.0
+    },
+    "straight_line": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 0.0029312063808574133,
+          "maximum_position_deviation_px": 4.666666664295917,
+          "overshoot_px": null,
+          "processing_mean_us": 16.818032786885247,
+          "processing_p95_us": 29.6,
+          "rms_position_error_px": 4.483047822238933,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.03333333333333333
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 0.0031343305635018106,
+          "maximum_position_deviation_px": 0.7826827940473606,
+          "overshoot_px": null,
+          "processing_mean_us": 340.1819672131148,
+          "processing_p95_us": 587.1,
+          "rms_position_error_px": 0.19098251811818,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "straight_line",
+      "settling_tolerance_px": 2.0
+    },
+    "sudden_movement_and_hold": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 112.36291126620121,
+          "maximum_position_deviation_px": 69.99999999999996,
+          "overshoot_px": 0.0,
+          "processing_mean_us": 40.7672131147541,
+          "processing_p95_us": 45.9,
+          "rms_position_error_px": 12.550124509378374,
+          "settling_time_s": 0.16666666666666663,
+          "tracking_lag_s": 0.0
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.0,
+          "maximum_position_deviation_px": 0.0,
+          "overshoot_px": 0.0,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.0,
+          "settling_time_s": 0.0,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 115.83008256242148,
+          "maximum_position_deviation_px": 70.37932892665545,
+          "overshoot_px": 21.129480264071404,
+          "processing_mean_us": 318.81311475409836,
+          "processing_p95_us": 583.7,
+          "rms_position_error_px": 14.745070333330295,
+          "settling_time_s": 0.48333333333333334,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "sudden_movement_and_hold",
+      "settling_tolerance_px": 2.0
+    },
+    "synthetic_tremor": {
+      "max_lag_s": 0.5,
+      "methods": {
+        "ema": {
+          "high_frequency_residual_energy_px2": 0.012112802125794233,
+          "maximum_position_deviation_px": 4.753017934536871,
+          "overshoot_px": null,
+          "processing_mean_us": 24.13770491803279,
+          "processing_p95_us": 66.4,
+          "rms_position_error_px": 4.496442927830437,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.03333333333333333
+        },
+        "raw": {
+          "high_frequency_residual_energy_px2": 0.05071902643728161,
+          "maximum_position_deviation_px": 1.86988017988471,
+          "overshoot_px": null,
+          "processing_mean_us": null,
+          "processing_p95_us": null,
+          "rms_position_error_px": 0.6722360784042114,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        },
+        "standard_kalman": {
+          "high_frequency_residual_energy_px2": 0.008934481261810089,
+          "maximum_position_deviation_px": 0.942997467355736,
+          "overshoot_px": null,
+          "processing_mean_us": 477.15737704918035,
+          "processing_p95_us": 738.0,
+          "rms_position_error_px": 0.35064958071900515,
+          "settling_time_s": null,
+          "tracking_lag_s": 0.0
+        }
+      },
+      "metric_definitions": {
+        "high_frequency_residual_energy_px2": "sample-domain second-difference energy of output-minus-intended residual; not a spectral/frequency-band estimate",
+        "maximum_position_deviation_px": "maximum Euclidean output-to-intended distance",
+        "overshoot_px": "maximum output projection beyond a final held target along the approach direction; null without a final hold",
+        "processing_mean_us": "mean measured filter update duration; machine/runtime dependent",
+        "processing_p95_us": "nearest-rank 95th percentile measured filter update duration; machine/runtime dependent",
+        "rms_position_error_px": "root mean squared Euclidean output-to-intended error over samples with supplied intended positions",
+        "settling_time_s": "time from final hold start until all remaining outputs stay within configured tolerance; null without hold or if not settled",
+        "tracking_lag_s": "nonnegative time shift of intended path that minimizes output position MSE, searched up to configured max_lag_s"
+      },
+      "sample_count": 61,
+      "scenario": "synthetic_tremor",
+      "settling_tolerance_px": 2.0
+    }
+  },
+  "schema_version": 1,
+  "seed": 2027
+}
