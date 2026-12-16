@@ -1,5 +1,7 @@
 # Local ML Input Dataset Manifest
 
+> Snapshot scope: this manifest records files inspected in a prior local checkout. Several paths described below are absent in integration/ml-adaptive-kalman. Retain these identities as historical evidence; do not interpret them as currently available bytes. See AUDIT/PROJECT_AUDIT.md.
+
 Manifest format version: `1.0.0`  
 Manifest created: 2026-12-13  
 Status: **combined cleaned archive imported locally; source records cross-match the local cleaned candidate; original raw source, consent, and canonical approval remain unverified**
@@ -108,7 +110,7 @@ The separate `drag` flag has 105,251 true rows, while the `task == drag` label h
 
 ### Screenshot evidence received
 
-Four unchanged screenshots are recorded with exact hashes and extracted metrics in `SECOND_REPOSITORY_AUDIT.md`. Their test support totals (28,404) and per-class support exactly match the local four-label test table, but the screenshots do not show the input file, split membership, model hash, feature count, or run manifest. They are historical evidence, not reproducible evaluation provenance.
+Four reported screenshots and their exact hashes and displayed metrics are preserved in the [historical model provenance audit](../05_ML_MODELS/experiments/historical_training_provenance_audit.md). Their test support totals (28,404) and per-class support exactly match the local four-label test table, but the screenshots do not show the input file, split membership, model hash, feature count, or run manifest. The image files are not in this checkout; the metrics are historical evidence, not reproducible evaluation provenance.
 
 ### Data handling and Git
 
@@ -136,7 +138,7 @@ The existing four-class train/test feature CSVs remain historical local inputs: 
 
 The extractor currently emits the ordered 46 features recorded in `05_ML_MODELS/models/feature_columns.json`. Review found no target, original task, `drag`, participant/session/trial identifiers, window bounds, split or tremor-status field in that feature list. Features summarize events and kinematics within the 500 ms window; button state looks backward within the window. The 100 ms stride gives 400 ms overlap. Participant assignment occurs upstream of windowing, and the available train/test sets have no participant overlap; their original split lineage still needs a run manifest. Synthetic perturbation direction filling was made causal: leading undefined directions use a fixed fallback instead of future backfill.
 
-The `drag` parser issue is addressed without editing source CSVs: readers explicitly use pandas nullable Boolean, and idle reconstruction writes missing values as nullable missing. Focused round-trip tests confirm True, False, missingness, and row count are preserved without a parser warning. See the finalization addendum in `SECOND_REPOSITORY_AUDIT.md` for evidence limits and remaining gates.
+The `drag` parser issue is addressed without editing source CSVs: readers explicitly use pandas nullable Boolean, and idle reconstruction writes missing values as nullable missing. Focused round-trip tests confirm True, False, missingness, and row count are preserved without a parser warning. The current audit summarizes the remaining provenance and reproduction gates; the historical test is `tests/test_data_ml_contracts.py`.
 
 ## Full pipeline verification — 2026-12-13
 
