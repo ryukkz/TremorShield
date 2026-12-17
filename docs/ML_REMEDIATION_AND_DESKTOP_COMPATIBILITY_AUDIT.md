@@ -7,7 +7,7 @@ Updated 2026-12-17. This is a task report for the four remediation issues. Exper
 - Repository: `C:\Users\HP\Downloads\tremorshield (2)\tremorshield`
 - Branch / HEAD at start: `integration/ml-adaptive-kalman` / `747464f1b9c3c0b606f60e418259ec56ee7c9586`; upstream matched and the branch was synchronized.
 - The worktree already contained modified documentation, Phase 3 usage text, deletions of seven tracked historical feature CSVs, and untracked data, reports, and an earlier ML run. Those files were preserved and not staged as part of this issue.
-- `06_ADAPTIVE_KALMAN_FILTER/` and `07_DESKTOP_APPLICATION/` are outside the write boundary. Their file hashes were inventoried before work and must be rechecked before completion.
+- `06_ADAPTIVE_KALMAN_FILTER/` and `07_DESKTOP_APPLICATION/` were inspected read-only; no files in either folder were modified.
 
 ## Issue 1 — normalized tremor coordinate bounds
 
@@ -61,16 +61,48 @@ Windowing completed separately at `05_ML_MODELS/data/windows/window_generation_b
 - `03_SYNTHETIC_TREMOR_GENERATION/README.md`
 - this report
 
-Focused tests: 3 standard-library `unittest` checks passed for bounds, direction preservation, clean-observation preservation, and peak estimation. The environment does not have `pytest`; no claim is made that pytest tests ran. A final diff check and protected-folder hash verification are pending. No commit has been created yet.
+Focused tests: 3 standard-library `unittest` checks passed for bounds, direction preservation, clean-observation preservation, and peak estimation. The environment does not have `pytest`; no claim is made that pytest tests ran. Issue 1 was committed as `6185cc1bb7a9b7a3f8565ca6f66904b2fd8e3d88` (`fix(data): enforce tremor coordinate boundaries`). No push occurred.
 
 ## Issue 2 — Logistic Regression convergence and KNN scaling
 
-**Status: IN PROGRESS.** The historical training code and run record identify Logistic Regression as unscaled with `max_iter=1000`, and KNN as unscaled. A new, separately versioned training run and condition-specific comparison remain to be completed. No old model artifact has been modified.
+**Status: COMPLETE for experimental remediation; approval remains UNVERIFIED.** The historical training code and run record identify Logistic Regression as unscaled with `max_iter=1000`, and KNN as unscaled. KNN and Logistic Regression now use training-fitted `StandardScaler` pipelines; Logistic Regression uses `lbfgs`, `max_iter=5000`, and records convergence diagnostics. Random Forest and SVM configuration were preserved.
+
+The fresh run is `05_ML_MODELS/data/training_runs/remediation_boundary_safe_20261217T01/`. It used the new window generation and did not overwrite older model artifacts. It trained all four models and separately evaluated clean, tremor, and combined tests (27,271 / 27,271 / 54,542 rows). Combined accuracy / macro-F1 were: Random Forest 0.949635 / 0.942767; KNN 0.933354 / 0.921881; Logistic Regression 0.942998 / 0.934162; SVM 0.939184 / 0.927169. Exact values and per-class metrics are in `metrics.json` and `metrics_summary.csv` in the run directory. Logistic Regression converged at 107 iterations, no warning, iteration limit not reached; each model-specific manifest records settings and diagnostics. A separate saved-model reevaluation completed at `05_ML_MODELS/data/training_runs/reevaluation_remediation_boundary_safe_20261217T01/` and reproduced the run metrics from stored artifacts/predictions.
+
+The manifest records dataset and schema hashes, generation/source hashes, Git revision and dirty-worktree entries, configurations, package versions, model/preprocessing artifacts, per-condition predictions, metrics and artifact inventory. `approval_status`, `upstream_provenance_status`, and `provenance_status` remain `UNVERIFIED`; experimental results do not establish production approval. Training-fitted imputation and scaling are preserved in each serialized pipeline. Historical model files remain unchanged.
 
 ## Issue 3 — offline feature and desktop compatibility
 
-**Status: IN PROGRESS.** Desktop inspection is read-only. Coordinate, event, timestamp, window, feature, preprocessing, and prediction compatibility findings will be added after source-by-source review. No desktop or Kalman file is authorized for modification.
+**Status: BLOCKED for live feature integration; interface groundwork is present.** Read-only review covered `07_DESKTOP_APPLICATION/ML_INTEGRATION_CONTRACT.md`, `DEVELOPER_SETUP.md`, `src/tremorshield_desktop/services/ml_contract.py`, `inference_service.py`, `prediction_adapter.py`, and Phase 6 Windows IO event/coordinate code.
+
+| Area | Evidence | Finding |
+|---|---|---|
+| Feature contract | `services/ml_contract.py` defines 46 ordered values and four canonical labels; `FeatureVector` validates numeric/non-infinite values and nonnegative `window_end_s`. | Envelope exists; desktop does not produce this vector. |
+| Offline extraction | `05_ML_MODELS/common/feature_extraction.py` delegates to canonical `windowing.py`; windows use trial-relative elapsed seconds, 500 ms / 100 ms, start-inclusive/end-exclusive, minimum 5 events and 200 ms observed span. | Formula source is shared with offline windowing; no desktop event-to-window builder or approved golden parity fixtures exist. |
+| Coordinates | `ML_INTEGRATION_CONTRACT.md` records training browser `clientX/clientY` and Windows hook physical pixels; `06_ADAPTIVE_KALMAN_FILTER/src/tremorshield_filter/windows_io/events.py` types event coordinates as integer screen pixels; `windows_io/README.md` describes signed virtual desktop bounds and per-monitor DPI context. | Scale/origin conversion, browser viewport vs virtual-screen metadata, display changes, mixed DPI, rotation, and screen dimension semantics remain unresolved. Do not normalize by guess. |
+| Events | Windows `MouseIoEvent` covers move and button down/up; queue coalesces adjacent moves but preserves transitions. Browser collection also has release and heuristic double-click events. | Different event semantics and move coalescing can change counts, path statistics, button transitions and derived drag/double-click features. |
+| Time | Desktop feature vector uses monotonic `window_end_s`; prediction carries observed/expiry times. Offline features use trial-relative seconds. | Clock origin and trial reset mapping, sequence IDs, window start and cadence must be agreed; `FeatureVector` currently carries no start time/sequence. |
+| Missing/preprocessing | Feature vector permits NaN, rejects infinity; model pipelines impute and scale as trained. | Runtime must use the same serialized fitted preprocessing, and upstream availability/meaning of each feature must be tested. |
+| Class probability / ICS | `InferencePrediction` carries a hard label and timing/version fields only. The contract explicitly asks whether probabilities exist and states there is no confidence field or threshold. | Probability output, calibration, class order, confidence policy and ICS-to-filter mapping are not implemented or agreed. No class-specific filtering can safely depend on ICS yet. |
+| Runtime | Async inference service has a bounded one-window queue and adapter validates labels/version/expiry. | This is an integration boundary only; model deployment trust/approval and a compatible approved artifact remain separate gates. |
+
+Do not modify 06/07 as part of this remediation. Live ML integration requires a signed-off coordinate/event/time contract, a desktop feature-window producer backed by the shared extractor, fixtures with approved numerical tolerances, model probability semantics if ICS is used, and approved inference artifact provenance.
 
 ## Issue 4 — training provenance and condition-specific evidence
 
-**Status: IN PROGRESS.** New-run manifest and prediction evidence work remains. Historical model approval/provenance are still `UNVERIFIED`; no existing artifact is promoted.
+**Status: COMPLETE for new experimental evidence; historical provenance and production approval remain UNVERIFIED.** The fresh run contains per-model manifests, exact input/output and source hashes, training-only preprocessing objects within the model pipelines, clean/tremor/combined predictions, per-condition confusion matrices and per-class metrics. Independent reevaluation from saved models completed successfully. A legacy `experiments/test_temporal_context.py` invocation could not run because it is an executable analysis script expecting the absent old path `05_ML_MODELS/data/final/windows/train_ml_features.csv`; this was not counted as a passing test and no training was started by that attempt.
+
+## Verification summary
+
+- ML tests: 19 passed using the repository `unittest` suite, including canonical feature extraction and the added training-remediation tests.
+- Phase 3 tests: 3 passed.
+- Desktop test discovery ran 66 tests; 61 passed and 5 widget test modules could not import because `PySide6` is unavailable in the active venv. The desktop test sources and application were not modified.
+- `git diff --check`: passed.
+- New-generation validation: 104,791 train windows, 54,542 test windows, 53/13 disjoint participants, 27,271 clean and 27,271 tremor test windows, four approved classes, 46 ordered features, no participant/window ID overlap. `path_straightness` is missing in 13,738 train, 5,187 clean-test, and 2,829 tremor-test values; no infinite feature values were found.
+- Source event-to-window reconciliation passed for train, clean test, tremor test, and combined test.
+- No tests were run against or files changed in 06/07. `pytest` is not installed in the project environment.
+- No push occurred. Existing unrelated user modifications, historical CSV deletions, raw data and prior untracked files were preserved. The only created commit is Issue 1 above; Issue 2/4 working changes remain uncommitted for review.
+
+## Overall readiness
+
+Phase 3 boundary handling and the new experimental four-model run are complete. The run is technically reproducible from its recorded dirty source state and exact local inputs, but it is not an approved production baseline because upstream data lineage/model provenance remain unresolved and approval remains `UNVERIFIED`. Desktop ML integration is not ready: the live event-to-feature contract, coordinate semantics, window clock/cadence, probability/ICS behavior and trusted model release need decisions and fixtures first. Adaptive Kalman, desktop, real-time and ICS implementation were not changed.
