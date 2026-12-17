@@ -1,5 +1,7 @@
 # Data collection and provenance
 
+> **Phase 2 update (2026-12-17):** This document's inventory and status tables are a 2026-12-14 snapshot. Since then, 66 CSVs matching the members of `raw data.zip` by SHA-256 are present in `02_DATA_CLEANING/data/raw/`, and the cleaner output has been independently inspected. See [`PHASE_2_CLEANING_AUDIT.md`](PHASE_2_CLEANING_AUDIT.md) for current counts, hashes, row reconciliation and remaining limitations. Earlier claims that the raw folder was empty or the ZIP remained unextracted are historical as of the snapshot date. Archive origin, participant identity mapping and collection/consent evidence remain unverified.
+
 Status date: 2026-12-14. This document separates repository evidence from the project owner's account. It contains no participant names or raw identifiers.
 
 ## Provenance chain and evidence
