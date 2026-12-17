@@ -1,0 +1,589 @@
+{
+  "manifest_version": "2.0.0",
+  "model_name": "four_model_training_run",
+  "run_id": "actual_final_windows_4model_actualFinalML",
+  "model_version": "actual_final_windows_4model_actualFinalML",
+  "training_run_id": "actual_final_windows_4model_actualFinalML",
+  "dataset_identifier": "05_ML_MODELS\\data\\windows\\actual_final_windows\\train_ml_features.csv:fd8f705748c55ec6e717bcfba5880eef68ed68efe3bd625c2e5dd198624c5b27",
+  "training_dataset_sha256": "fd8f705748c55ec6e717bcfba5880eef68ed68efe3bd625c2e5dd198624c5b27",
+  "training_configuration": {
+    "model_parameters": {
+      "Logistic Regression": {
+        "max_iter": 1000,
+        "random_state": 42,
+        "n_jobs": -1,
+        "class_weight": "balanced"
+      },
+      "KNN": {
+        "n_neighbors": 5,
+        "n_jobs": -1
+      },
+      "SVM": {
+        "estimator": "LinearSVC",
+        "C": 0.5,
+        "class_weight": "balanced",
+        "random_state": 42,
+        "max_iter": 5000,
+        "scaler": "StandardScaler"
+      },
+      "Random Forest": {
+        "n_estimators": 300,
+        "max_depth": null,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "class_weight": "balanced_subsample",
+        "random_state": 42,
+        "n_jobs": -1
+      }
+    },
+    "preprocessing": "median imputation; SVM also uses StandardScaler",
+    "random_state": 42
+  },
+  "evaluation": {
+    "Logistic Regression": {
+      "accuracy": 0.9369293388581277,
+      "balanced_accuracy": 0.9168100682072426,
+      "macro_precision": 0.9414690443408475,
+      "macro_recall": 0.9168100682072426,
+      "macro_f1": 0.9274330581555725,
+      "weighted_f1": 0.9357719359781268,
+      "test_rows": 54542,
+      "class_labels": [
+        "Navigation",
+        "Clicking",
+        "Dragging",
+        "Idle"
+      ],
+      "class_report": {
+        "Navigation": {
+          "precision": 0.9412498387166144,
+          "recall": 0.9645218157778758,
+          "f1-score": 0.9527437365316384,
+          "support": 22690.0
+        },
+        "Clicking": {
+          "precision": 0.9192624231690801,
+          "recall": 0.944551487904089,
+          "f1-score": 0.9317353888390264,
+          "support": 18684.0
+        },
+        "Dragging": {
+          "precision": 0.9053639154776955,
+          "recall": 0.7581669691470054,
+          "f1-score": 0.8252531072516256,
+          "support": 6612.0
+        },
+        "Idle": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 6556.0
+        },
+        "accuracy": 0.9369293388581277,
+        "macro avg": {
+          "precision": 0.9414690443408474,
+          "recall": 0.9168100682072425,
+          "f1-score": 0.9274330581555725,
+          "support": 54542.0
+        },
+        "weighted avg": {
+          "precision": 0.9364292501945216,
+          "recall": 0.9369293388581277,
+          "f1-score": 0.9357719359781268,
+          "support": 54542.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          21885,
+          513,
+          292,
+          0
+        ],
+        [
+          804,
+          17648,
+          232,
+          0
+        ],
+        [
+          562,
+          1037,
+          5013,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          6556
+        ]
+      ]
+    },
+    "KNN": {
+      "accuracy": 0.8630046569616076,
+      "balanced_accuracy": 0.8037460222440547,
+      "macro_precision": 0.8387324959517665,
+      "macro_recall": 0.8037460222440547,
+      "macro_f1": 0.8136275044118902,
+      "weighted_f1": 0.8545973197730949,
+      "test_rows": 54542,
+      "class_labels": [
+        "Navigation",
+        "Clicking",
+        "Dragging",
+        "Idle"
+      ],
+      "class_report": {
+        "Navigation": {
+          "precision": 0.9262383268063864,
+          "recall": 0.948567650947554,
+          "f1-score": 0.9372700154593159,
+          "support": 22690.0
+        },
+        "Clicking": {
+          "precision": 0.7946225639537695,
+          "recall": 0.8794690644401627,
+          "f1-score": 0.834895714249422,
+          "support": 18684.0
+        },
+        "Dragging": {
+          "precision": 0.637137989778535,
+          "recall": 0.39594676346037505,
+          "f1-score": 0.48838727730622145,
+          "support": 6612.0
+        },
+        "Idle": {
+          "precision": 0.996931103268375,
+          "recall": 0.9910006101281269,
+          "f1-score": 0.9939570106326016,
+          "support": 6556.0
+        },
+        "accuracy": 0.8630046569616076,
+        "macro avg": {
+          "precision": 0.8387324959517666,
+          "recall": 0.8037460222440546,
+          "f1-score": 0.8136275044118901,
+          "support": 54542.0
+        },
+        "weighted avg": {
+          "precision": 0.8546021840341808,
+          "recall": 0.8630046569616076,
+          "f1-score": 0.8545973197730949,
+          "support": 54542.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          21523,
+          838,
+          325,
+          4
+        ],
+        [
+          1088,
+          16432,
+          1162,
+          2
+        ],
+        [
+          623,
+          3357,
+          2618,
+          14
+        ],
+        [
+          3,
+          52,
+          4,
+          6497
+        ]
+      ]
+    },
+    "SVM": {
+      "accuracy": 0.939129478200286,
+      "balanced_accuracy": 0.9134764920892132,
+      "macro_precision": 0.9469079571442803,
+      "macro_recall": 0.9134764920892132,
+      "macro_f1": 0.9270956483106985,
+      "weighted_f1": 0.9374767364724634,
+      "test_rows": 54542,
+      "class_labels": [
+        "Navigation",
+        "Clicking",
+        "Dragging",
+        "Idle"
+      ],
+      "class_report": {
+        "Navigation": {
+          "precision": 0.9441041675590012,
+          "recall": 0.9714411635081533,
+          "f1-score": 0.9575776006255837,
+          "support": 22690.0
+        },
+        "Clicking": {
+          "precision": 0.9156291799567857,
+          "recall": 0.9525797473774352,
+          "f1-score": 0.9337390483185563,
+          "support": 18684.0
+        },
+        "Dragging": {
+          "precision": 0.9278984810613343,
+          "recall": 0.7298850574712644,
+          "f1-score": 0.817065944298654,
+          "support": 6612.0
+        },
+        "Idle": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 6556.0
+        },
+        "accuracy": 0.939129478200286,
+        "macro avg": {
+          "precision": 0.9469079571442803,
+          "recall": 0.9134764920892132,
+          "f1-score": 0.9270956483106985,
+          "support": 54542.0
+        },
+        "weighted avg": {
+          "precision": 0.9391038817242465,
+          "recall": 0.939129478200286,
+          "f1-score": 0.9374767364724634,
+          "support": 54542.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          22042,
+          391,
+          257,
+          0
+        ],
+        [
+          768,
+          17798,
+          118,
+          0
+        ],
+        [
+          537,
+          1249,
+          4826,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          6556
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.949763485020718,
+      "balanced_accuracy": 0.9309919904192608,
+      "macro_precision": 0.9574517160654569,
+      "macro_recall": 0.9309919904192608,
+      "macro_f1": 0.9425873688688751,
+      "weighted_f1": 0.9489410999598035,
+      "test_rows": 54542,
+      "class_labels": [
+        "Navigation",
+        "Clicking",
+        "Dragging",
+        "Idle"
+      ],
+      "class_report": {
+        "Navigation": {
+          "precision": 0.9498650212109525,
+          "recall": 0.9769501983252534,
+          "f1-score": 0.9632172420535773,
+          "support": 22690.0
+        },
+        "Clicking": {
+          "precision": 0.9334972791963164,
+          "recall": 0.9548811817597945,
+          "f1-score": 0.9440681553603556,
+          "support": 18684.0
+        },
+        "Dragging": {
+          "precision": 0.9464445638545584,
+          "recall": 0.7991530550514216,
+          "f1-score": 0.8665846658466585,
+          "support": 6612.0
+        },
+        "Idle": {
+          "precision": 1.0,
+          "recall": 0.9929835265405735,
+          "f1-score": 0.9964794122149089,
+          "support": 6556.0
+        },
+        "accuracy": 0.949763485020718,
+        "macro avg": {
+          "precision": 0.9574517160654568,
+          "recall": 0.9309919904192607,
+          "f1-score": 0.942587368868875,
+          "support": 54542.0
+        },
+        "weighted avg": {
+          "precision": 0.9498696775326689,
+          "recall": 0.949763485020718,
+          "f1-score": 0.9489410999598035,
+          "support": 54542.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          22167,
+          304,
+          219,
+          0
+        ],
+        [
+          763,
+          17841,
+          80,
+          0
+        ],
+        [
+          407,
+          921,
+          5284,
+          0
+        ],
+        [
+          0,
+          46,
+          0,
+          6510
+        ]
+      ]
+    }
+  },
+  "package_versions": {
+    "python": "3.12.10",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0"
+  },
+  "approval_status": "UNVERIFIED",
+  "provenance_status": "UNVERIFIED",
+  "feature_schema_version": "1.0.0",
+  "label_schema_version": "1.0.0",
+  "feature_schema_sha256": "e32473b077d5da4967593098503e23c211ee485e61369b09bf9c0ccb825eee94",
+  "created_utc": "2026-12-16T18:35:07.463504+00:00",
+  "python_version": "3.12.10",
+  "numpy_version": "2.5.3",
+  "pandas_version": "3.0.5",
+  "scikit_learn_version": "1.9.1",
+  "source_revision": "747464f1b9c3c0b606f60e418259ec56ee7c9586",
+  "working_tree_dirty": true,
+  "training_file": "05_ML_MODELS\\data\\windows\\actual_final_windows\\train_ml_features.csv",
+  "training_sha256": "fd8f705748c55ec6e717bcfba5880eef68ed68efe3bd625c2e5dd198624c5b27",
+  "test_file": "05_ML_MODELS\\data\\windows\\actual_final_windows\\test_ml_features.csv",
+  "test_sha256": "0914b69afdaa5aaf49c9faeec5e06ab6365d483c0831f96e4397ec93c6be7527",
+  "training_rows": 104791,
+  "test_rows": 54542,
+  "train_participant_count": 53,
+  "test_participant_count": 13,
+  "participant_overlap": 0,
+  "train_participant_set_sha256": "267c320602039022ac21b7eac377b444872128b8edfa93ac5623cff55da04673",
+  "test_participant_set_sha256": "c090c5b217b2a14eda578f4b364a52eb7e2bf60c7bda8eeb9a502216cf66e595",
+  "class_labels": [
+    "Navigation",
+    "Clicking",
+    "Dragging",
+    "Idle"
+  ],
+  "task_mapping": {
+    "fast": "Navigation",
+    "normal": "Navigation",
+    "slow": "Navigation",
+    "click": "Clicking",
+    "double_click": "Clicking",
+    "precision": "Clicking",
+    "target_selection": "Clicking",
+    "drag": "Dragging",
+    "idle": "Idle"
+  },
+  "mapping_approval": "APPROVED",
+  "windowing": {
+    "window_ms": 500,
+    "stride_ms": 100,
+    "min_events": 5,
+    "min_duration_ms": 200
+  },
+  "feature_columns": [
+    "window_duration_sec",
+    "n_events",
+    "n_move_events",
+    "n_press_events",
+    "n_release_events",
+    "n_double_click_events",
+    "velocity_mean",
+    "velocity_std",
+    "velocity_median",
+    "velocity_p10",
+    "velocity_p90",
+    "velocity_max",
+    "vx_mean",
+    "vx_std",
+    "vy_mean",
+    "vy_std",
+    "dx_mean",
+    "dx_std",
+    "dy_mean",
+    "dy_std",
+    "acceleration_mean",
+    "acceleration_std",
+    "acceleration_median",
+    "acceleration_p90",
+    "acceleration_max",
+    "direction_change_mean",
+    "direction_change_std",
+    "direction_change_median",
+    "direction_change_p90",
+    "path_length",
+    "net_displacement",
+    "path_straightness",
+    "pause_ratio",
+    "x_std",
+    "y_std",
+    "x_range",
+    "y_range",
+    "held_fraction",
+    "held_at_start",
+    "held_at_end",
+    "n_button_changes",
+    "hold_duration_end",
+    "time_since_press_end",
+    "time_since_release_end",
+    "path_while_held",
+    "held_move_ratio"
+  ],
+  "feature_order": [
+    "window_duration_sec",
+    "n_events",
+    "n_move_events",
+    "n_press_events",
+    "n_release_events",
+    "n_double_click_events",
+    "velocity_mean",
+    "velocity_std",
+    "velocity_median",
+    "velocity_p10",
+    "velocity_p90",
+    "velocity_max",
+    "vx_mean",
+    "vx_std",
+    "vy_mean",
+    "vy_std",
+    "dx_mean",
+    "dx_std",
+    "dy_mean",
+    "dy_std",
+    "acceleration_mean",
+    "acceleration_std",
+    "acceleration_median",
+    "acceleration_p90",
+    "acceleration_max",
+    "direction_change_mean",
+    "direction_change_std",
+    "direction_change_median",
+    "direction_change_p90",
+    "path_length",
+    "net_displacement",
+    "path_straightness",
+    "pause_ratio",
+    "x_std",
+    "y_std",
+    "x_range",
+    "y_range",
+    "held_fraction",
+    "held_at_start",
+    "held_at_end",
+    "n_button_changes",
+    "hold_duration_end",
+    "time_since_press_end",
+    "time_since_release_end",
+    "path_while_held",
+    "held_move_ratio"
+  ],
+  "preprocessing": "median imputation; SVM also uses StandardScaler",
+  "models": [
+    "Logistic Regression",
+    "KNN",
+    "SVM",
+    "Random Forest"
+  ],
+  "model_parameters": {
+    "Logistic Regression": {
+      "max_iter": 1000,
+      "random_state": 42,
+      "n_jobs": -1,
+      "class_weight": "balanced"
+    },
+    "KNN": {
+      "n_neighbors": 5,
+      "n_jobs": -1
+    },
+    "SVM": {
+      "estimator": "LinearSVC",
+      "C": 0.5,
+      "class_weight": "balanced",
+      "random_state": 42,
+      "max_iter": 5000,
+      "scaler": "StandardScaler"
+    },
+    "Random Forest": {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_split": 2,
+      "min_samples_leaf": 1,
+      "class_weight": "balanced_subsample",
+      "random_state": 42,
+      "n_jobs": -1
+    }
+  },
+  "random_state": 42,
+  "model_artifacts": {
+    "logistic_regression.joblib": {
+      "model_name": "Logistic Regression",
+      "model_version": "actual_final_windows_4model_actualFinalML",
+      "sha256": "fb22c44ce5b8562d42b8769e0d5625a81809e0da01e317ccb7b8319698483870",
+      "size_bytes": 4265,
+      "training_time_seconds": 22.33369759999914,
+      "approval_status": "UNVERIFIED",
+      "provenance_status": "UNVERIFIED"
+    },
+    "knn.joblib": {
+      "model_name": "KNN",
+      "model_version": "actual_final_windows_4model_actualFinalML",
+      "sha256": "3356fa57920f91a048c882df2924aa797c0fd16416f50d1a7cdad3ef50f0727a",
+      "size_bytes": 39404160,
+      "training_time_seconds": 0.63349720000042,
+      "approval_status": "UNVERIFIED",
+      "provenance_status": "UNVERIFIED"
+    },
+    "svm.joblib": {
+      "model_name": "SVM",
+      "model_version": "actual_final_windows_4model_actualFinalML",
+      "sha256": "680df8170f4e5f44278beea3b50f915220e645d43f55b2445f22b50ef11f21d8",
+      "size_bytes": 5605,
+      "training_time_seconds": 9.422133399999439,
+      "approval_status": "UNVERIFIED",
+      "provenance_status": "UNVERIFIED"
+    },
+    "random_forest.joblib": {
+      "model_name": "Random Forest",
+      "model_version": "actual_final_windows_4model_actualFinalML",
+      "sha256": "072a70b25278044b60437ac13327b2f2c42679ba50f6ffe0b19ccdcd3d89fed8",
+      "size_bytes": 221854034,
+      "training_time_seconds": 32.872087399999145,
+      "approval_status": "UNVERIFIED",
+      "provenance_status": "UNVERIFIED"
+    }
+  }
+}

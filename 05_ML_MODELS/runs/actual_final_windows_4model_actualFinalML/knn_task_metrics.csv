@@ -1,0 +1,11 @@
+Performance Indicator,Score
+Accuracy,0.8630046569616076
+Balanced Accuracy,0.8037460222440547
+Macro Precision,0.8387324959517665
+Macro Recall,0.8037460222440547
+Macro F1-Score,0.8136275044118902
+Weighted Precision,0.8546021840341805
+Weighted Recall,0.8630046569616076
+Weighted F1-Score,0.8545973197730949
+Matthews Correlation Coefficient,0.7976018405382083
+Cohen's Kappa,0.7953430444268592
