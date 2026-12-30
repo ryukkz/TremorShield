@@ -1,8 +1,8 @@
 # Adaptive Kalman and Windows Desktop Technical Audit
 
-Audit date: 2026-12-16  
-Repository: `C:/Users/HP/Downloads/tremorshield (2)/tremorshield`  
-Branch: `integration/ml-adaptive-kalman`  
+Audit date: 2026-12-16
+Repository: `[local path removed] (2)/tremorshield`
+Branch: `integration/ml-adaptive-kalman`
 HEAD: `38d6e59ef2fb8281342f1d9fbadc2133645b8812`
 
 ## Executive assessment
@@ -22,7 +22,7 @@ These readiness labels describe software implementation evidence only. They are 
 
 ## 1. Repository and branch verification
 
-- Repository root: `C:/Users/HP/Downloads/tremorshield (2)/tremorshield`.
+- Repository root: `[local path removed] (2)/tremorshield`.
 - Current branch: `integration/ml-adaptive-kalman`.
 - HEAD: `38d6e59ef2fb8281342f1d9fbadc2133645b8812`.
 - Upstream: `origin/integration/ml-adaptive-kalman`.

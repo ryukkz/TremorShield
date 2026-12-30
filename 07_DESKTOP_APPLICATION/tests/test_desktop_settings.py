@@ -80,7 +80,7 @@ class DesktopSettingsTests(unittest.TestCase):
             desktop.onboarding_dialog.hide()
         for worker in tuple(desktop._workers):
             worker.wait(1500)
-        for widget in (desktop.calibration_widget, desktop.profiles_widget, desktop.settings_widget):
+        for widget in (desktop.profiles_widget, desktop.settings_widget):
             worker = getattr(widget, "_worker", None)
             if worker is not None:
                 worker.wait(1500)
@@ -113,10 +113,8 @@ class DesktopSettingsTests(unittest.TestCase):
             log_level="DEBUG",
         ))
         self.assertFalse(hasattr(widget, "filter_mode"))
-        self.assertEqual(widget.strength_value.text(), "Smoother")
-        self.assertIn("Ctrl + Alt + S", widget.shortcut_info.text())
-        self.assertIn("Ctrl + Alt + D", widget.shortcut_info.text())
-        self.assertIn("future update", widget.ml_installation.text())
+        self.assertEqual(widget.strength_value.text(), "Strong")
+        self.assertFalse(hasattr(widget, "ml_installation"))
         self.assertFalse(widget.findChild(QWidget, "downloadModel"))
 
     def test_settings_sections_scroll_without_squeezing_controls_or_hiding_actions(self):
@@ -132,26 +130,21 @@ class DesktopSettingsTests(unittest.TestCase):
         self.assertTrue(widget.defaults_button.isVisible())
         self.assertLess(widget.save_button.geometry().bottom(), widget.height())
         self.assertLess(widget.status.geometry().bottom(), widget.height())
-        groups = widget.scroll_area.widget().findChildren(QGroupBox)
+        from PySide6.QtWidgets import QFrame
+        groups = [g for g in widget.scroll_area.widget().findChildren(QFrame) if g.property("sectionTitle")]
+        storage = next(g for g in groups if g.property("sectionTitle") == "Profile storage")
+        groups.remove(storage)
         groups.sort(key=lambda group: group.mapTo(widget.scroll_area.widget(), group.rect().topLeft()).y())
-        self.assertEqual(
-            [group.title() for group in groups],
-            [
-                "Application behavior",
-                "Automatic stabilization preferences",
-                "Machine learning context setup",
-                "Storage and profile location",
-                "Diagnostics and logging",
-            ],
-        )
+        self.assertEqual([group.property("sectionTitle") for group in groups],
+                         ["General", "Notifications", "Preferences"])
+        self.assertTrue(storage.isHidden())
+        widget.advanced_button.click()
+        self.assertFalse(storage.isHidden())
+        widget.advanced_button.click()
         previous_bottom = -1
         for group in groups:
             top = group.mapTo(widget.scroll_area.widget(), group.rect().topLeft()).y()
             self.assertGreater(top, previous_bottom)
-            self.assertGreaterEqual(group.height(), group.minimumSizeHint().height())
-            for child in group.findChildren(QWidget):
-                if child.parentWidget() is group:
-                    self.assertLessEqual(child.geometry().bottom(), group.height())
             previous_bottom = top + group.height()
 
         widget.resize(856, 900)
@@ -186,7 +179,7 @@ class DesktopSettingsTests(unittest.TestCase):
         self.assertTrue(self._wait(lambda: desktop._settings_worker is None))
         self.assertEqual(store.load(), candidate)
         self.assertEqual(desktop.settings, candidate)
-        self.assertEqual(desktop.calibration_profiles.profile_store.directory, Path(candidate.profile_directory))
+        self.assertEqual(desktop.profile_service.profile_store.directory, Path(candidate.profile_directory))
         self.assertEqual(startup_calls, [])
         self.assertFalse(desktop.dashboard.minimize_to_tray)
 

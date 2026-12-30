@@ -22,7 +22,7 @@ The current interfaces are useful scaffolding, not working live ML integration. 
 
 ## 2. Repository state and inspected scope
 
-- Repository root: `C:/Users/HP/Downloads/tremorshield (2)/tremorshield`.
+- Repository root: `[local path removed] (2)/tremorshield`.
 - Branch: `integration/ml-adaptive-kalman`.
 - Starting HEAD: `d2c5f4477b7789d9f6914deda8cac8ae397b405a`.
 - Recent commits include `d2c5f44` (feature API validation hardening) and `703b1dd` (canonical API with offline parity).

@@ -4,8 +4,8 @@
 
 > Snapshot scope: this manifest records files inspected in a prior local checkout. Several paths described below are absent in integration/ml-adaptive-kalman. Retain these identities as historical evidence; do not interpret them as currently available bytes. See AUDIT/PROJECT_AUDIT.md.
 
-Manifest format version: `1.0.0`  
-Manifest created: 2026-12-13  
+Manifest format version: `1.0.0`
+Manifest created: 2026-12-13
 Status: **combined cleaned archive imported locally; source records cross-match the local cleaned candidate; original raw source, consent, and canonical approval remain unverified**
 
 The cleaned CSV is present in this local checkout but ignored by Git. Its size, SHA-256, row/participant/task counts, and schema were rechecked on 2026-12-13 and match the previous workspace record. These facts do not establish source provenance, consent, or approval as canonical. The full candidate generation pipeline completed successfully with 555,321 source rows, 709,849 rows after synthetic idle insertion (154,528 added), and a manifest declaring seconds. The imported archive and local cleaned candidate both parse source `drag` values as Boolean without a warning. The earlier warning is from generated idle rows writing blank `drag` values into that Boolean field before a default-inference reload; see the second audit. The newly supplied archive is an anonymized cleaned combined dataset, not original participant recordings. Its core observation rows match the local cleaned candidate after participant-ID normalization and sorting; this supports data identity but does not establish collection provenance, consent, or the historical transformation chain. The archive was imported under `01_DATA_COLLECTION/data/imported_combined/`, not into the collector/cleaner raw input folder. The initial combined archive did not contain one-file-per-participant CSVs. A separate `raw data.zip` was supplied and inspected on 2026-12-14; it contains 66 collector-shaped CSVs, but exact event-level reconciliation is incomplete and the files were not extracted to `02_DATA_CLEANING/data/raw/`. RobustPDX reference files under `04_DATA_VALIDATION/data/robustpdx/` are separate.
@@ -63,7 +63,7 @@ Treat the root pair as owner-designated canonical for the existing-model evaluat
 
 ## Supplied archive import and inspection — 2026-12-13
 
-Source file: `C:\Users\HP\Downloads\combined data (2).zip`. Inspection/import date: 2026-12-13. Owner-selected local destination: `01_DATA_COLLECTION/data/imported_combined/`. The original ZIP was copied without alteration and its three safe, CRC-checked members were extracted. The folder is ignored by the root `.gitignore` so participant behavior data cannot appear as commit-ready changes. No original raw recording files were present inside the archive; the folder name and reports therefore call this an imported combined/cleaned evidence package.
+Source file: `[local path removed] data (2).zip`. Inspection/import date: 2026-12-13. Owner-selected local destination: `01_DATA_COLLECTION/data/imported_combined/`. The original ZIP was copied without alteration and its three safe, CRC-checked members were extracted. The folder is ignored by the root `.gitignore` so participant behavior data cannot appear as commit-ready changes. No original raw recording files were present inside the archive; the folder name and reports therefore call this an imported combined/cleaned evidence package.
 
 | Supplied / extracted file | Bytes | SHA-256 | Content |
 | --- | ---: | --- | --- |
@@ -72,7 +72,7 @@ Source file: `C:\Users\HP\Downloads\combined data (2).zip`. Inspection/import da
 | `combined_dataset_audit_anonymized.csv` | 11,631 | `09eec006cf2bcf5ccafd695c63351f5070375b7e63d44403a591b9b077193441` | 66 participant summary rows × 11 columns |
 | `combined_dataset_summary_anonymized.txt` | 1,300 | `45b550ec1fa9f60c6b39339667697c89a480fd5657f6dd76f8ebe4acbfeffe33` | Summary states 66 files, 555,321 rows, 43 columns, and no exact duplicate master rows |
 
-The ZIP has no nested directories. It contains no original participant CSVs, notebook, script, model, image, or documentation beyond the summary text. The audit CSV names anonymized `participant_001.csv` through `participant_066.csv` and reports their row/task totals, but those participant files are not included. The summary includes an unverified source path `/home/cer/TREMORSHIELD/data cleaning/data/combined_new/`; this is metadata, not provenance proof.
+The ZIP has no nested directories. It contains no original participant CSVs, notebook, script, model, image, or documentation beyond the summary text. The audit CSV names anonymized `participant_001.csv` through `participant_066.csv` and reports their row/task totals, but those participant files are not included. The summary includes an unverified source path `[local path removed] cleaning/data/combined_new/`; this is metadata, not provenance proof.
 
 ### Dataset contents and quality observations
 
@@ -227,7 +227,7 @@ One diagnostic load/predict pass over 2,000 rows of the existing condition-separ
 
 ## Dataset provenance and exact-path follow-up — 2026-12-14
 
-The supplied `C:\Users\HP\Downloads\raw data.zip` was inspected without extraction or modification: 66 CSV members, 555,321 rows total, a consistent 25-column collector-like schema, and safe archive paths. Its aggregate core field distributions agree with the local cleaned candidate for session/trial/task/action/event/button/drag/coordinates/screen/target values, but timestamp and elapsed-time distributions differ (59,971 and 91,913 unmatched marginal occurrences). Exact 14-field row-multiset reconciliation fails. This makes the archive relevant source-shaped evidence, not a verified exact reconstruction of the cleaned candidate. No participant identifiers are recorded here.
+The supplied `[local path removed] data.zip` was inspected without extraction or modification: 66 CSV members, 555,321 rows total, a consistent 25-column collector-like schema, and safe archive paths. Its aggregate core field distributions agree with the local cleaned candidate for session/trial/task/action/event/button/drag/coordinates/screen/target values, but timestamp and elapsed-time distributions differ (59,971 and 91,913 unmatched marginal occurrences). Exact 14-field row-multiset reconciliation fails. This makes the archive relevant source-shaped evidence, not a verified exact reconstruction of the cleaned candidate. No participant identifiers are recorded here.
 
 This preceding 2026-12-14 note used the wrong singular path spelling and is superseded by the corrected verification below. The canonical files are in plural `05_ML_MODELS/data/windows/`; both were evaluated diagnostically. Do not mistake those results for provenance-verified model-run metrics.
 

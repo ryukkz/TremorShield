@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import replace
 from pathlib import Path
 import sys
@@ -15,19 +16,19 @@ from PySide6 import QtSvg  # noqa: F401  # Load Qt SVG support for the brand ico
 
 from . import __version__
 from .runtime_controller import RuntimeController, RuntimeSnapshot, RuntimeStatus
-from .runtime_factory import DEFAULT_FILTER_PARAMETERS, create_default_runtime
+from .runtime_factory import create_default_runtime
 from .settings import AppSettings, SettingsStore, default_config_directory
 from .services.model_config import MODEL_DEPLOYMENT_CONFIG
 from .services.model_manager import ModelManager
+from .services.local_model import LocalRFManager, local_rf_path
 from .onboarding_widget import FirstLaunchDialog
 from .theme import apply_application_theme
-from .calibration_widget import CalibrationWidget
 from .profiles_widget import ProfilesWidget
 from .settings_widget import SettingsWidget
+from .model_widget import ModelWidget
 from .diagnostics_widget import DiagnosticsWidget
 from .about_widget import AboutWidget
-from .services.calibration_capture import CalibrationCaptureService
-from .services.calibration_profiles import CalibrationProfileService, default_profile_store
+from .services.profiles import ProfileService, default_profile_store
 from .startup import is_startup_registered, set_startup_registration
 from .resources import resource_path
 from .tray import SystemTrayController
@@ -49,9 +50,12 @@ class DesktopApplication(QObject):
         settings_store: SettingsStore | None = None,
         startup_registration=set_startup_registration,
         shortcut_source_factory=None,
+        developer_mode: bool | None = None,
     ):
         super().__init__(application)
         self.application = application
+        self.developer_mode = (os.environ.get("TREMORSHIELD_DEV_DIAGNOSTICS") == "1"
+                               if developer_mode is None else developer_mode)
         apply_application_theme(application)
         self.application.setApplicationName("TREMORSHIELD")
         self.application.setApplicationVersion(__version__)
@@ -68,19 +72,22 @@ class DesktopApplication(QObject):
                 # Keep the last persisted preference visible if the registry is unavailable.
                 pass
         self.startup_registration = startup_registration
+        self.experimental_ml_enabled = False
+        self._last_ml_context_status = None
         if runtime_factory is None:
-            runtime_factory = lambda: create_default_runtime(self.settings)
+            runtime_factory = lambda: create_default_runtime(self.settings,
+                ml_manager=self.model_manager if self.experimental_ml_enabled else None)
         self.logger = logging.getLogger("tremorshield.desktop")
         self.logger.setLevel(logging.INFO)
         self.logger.propagate = False
         self._log_handler = self._configure_logging(config_dir)
         self.logger.addHandler(self._log_handler)
 
-        self.calibration_profiles: CalibrationProfileService | None = None
+        self.profile_service: ProfileService | None = None
 
         def create_runtime_with_profile():
             runtime = runtime_factory()
-            service = self.calibration_profiles
+            service = self.profile_service
             pending = None if service is None else service.pending_profile
             if pending is not None:
                 pipeline = getattr(runtime, "pipeline", None)
@@ -92,16 +99,20 @@ class DesktopApplication(QObject):
         self.runtime_controller = RuntimeController(create_runtime_with_profile)
         # The unconfigured manager reads status only; construction creates no
         # directory, starts no worker, and never requests a model download.
-        self.model_manager = ModelManager(MODEL_DEPLOYMENT_CONFIG)
+        self.model_manager = (LocalRFManager() if MODEL_DEPLOYMENT_CONFIG is None and
+                              (getattr(sys, "frozen", False) or local_rf_path().is_file())
+                              else ModelManager(MODEL_DEPLOYMENT_CONFIG))
         self._snapshot = self.runtime_controller.snapshot
         self._workers: set[RuntimeActionWorker] = set()
         self._action_worker: RuntimeActionWorker | None = None
         self._settings_worker: DesktopTaskWorker | None = None
+        self._strength_save_pending = False
         self._exit_requested = False
         self.shortcut_source = None
         self._shortcut_error: str | None = None
         self._shortcut_target: bool | None = None
         self._shortcut_operation_active = False
+        self._exit_after_install = False
         self.onboarding_dialog: FirstLaunchDialog | None = None
         self._last_runtime_diagnostic_at = 0.0
         self._last_runtime_diagnostic_signature = None
@@ -115,38 +126,38 @@ class DesktopApplication(QObject):
         self.dashboard.deactivateRequested.connect(self.deactivate)
         self.dashboard.bypassRequested.connect(self.emergency_bypass)
 
-        self.calibration_profiles = CalibrationProfileService(
-            CalibrationCaptureService(),
+        self.profile_service = ProfileService(
             default_profile_store(self.settings.profile_directory or config_dir / "profiles"),
             self.runtime_controller,
-            DEFAULT_FILTER_PARAMETERS,
         )
-        self.calibration_widget = CalibrationWidget(self.calibration_profiles)
-        self.profiles_widget = ProfilesWidget(self.calibration_profiles)
-        self.settings_widget = SettingsWidget(self.settings)
+        self.profiles_widget = ProfilesWidget(self.profile_service)
+        self.settings_widget = SettingsWidget(self.settings, developer_mode=self.developer_mode)
         self.diagnostics_widget = DiagnosticsWidget(self.runtime_controller, self.model_manager)
         self.about_widget = AboutWidget()
-        self.dashboard.set_calibration_widget(self.calibration_widget)
-        self.dashboard.set_profiles_widget(self.profiles_widget)
+        self.settings_widget.set_profiles_widget(self.profiles_widget)
+        self.dashboard.set_strength_controls(self.settings_widget)
+        self.dashboard.strengthSaveRequested.connect(self.save_strength)
+        self.model_widget = ModelWidget(self.model_manager)
+        self.model_widget.drivenRequested.connect(self.set_experimental_ml)
+        self.model_widget.statusChanged.connect(lambda status: self.dashboard.set_ml_status(status))
+        self.model_widget.idle.connect(self._finish_exit_after_install)
+        self.model_widget.idle.connect(self._update_overview_diagnostics)
         self.dashboard.set_settings_widget(self.settings_widget)
-        self.dashboard.set_diagnostics_widget(self.diagnostics_widget)
+        self.dashboard.set_model_widget(self.model_widget)
+        self.dashboard.set_developer_mode(self.developer_mode)
+        if self.developer_mode:
+            self.dashboard.set_diagnostics_widget(self.diagnostics_widget)
         self.dashboard.set_about_widget(self.about_widget)
         self._update_model_status()
-        self.dashboard.profilesRequested.connect(self.open_profiles)
         self.dashboard.diagnosticsRequested.connect(self.open_diagnostics)
-        self.calibration_widget.profileSaved.connect(self._on_profile_saved)
-        self.calibration_widget.openProfilesRequested.connect(self.open_profiles)
-        self.profiles_widget.profileChanged.connect(self.dashboard.set_profile_summary)
-        self.profiles_widget.recalibrationRequested.connect(self.recalibrate_profile)
         self.settings_widget.saveRequested.connect(self.save_settings)
 
         self.tray = SystemTrayController(self)
+        self.tray.diagnostics_action.setVisible(self.developer_mode)
         self.tray.activateRequested.connect(self.activate)
         self.tray.deactivateRequested.connect(self.deactivate)
         self.tray.bypassRequested.connect(self.emergency_bypass)
         self.tray.dashboardRequested.connect(self.open_dashboard)
-        self.tray.calibrationRequested.connect(self.open_calibration)
-        self.tray.profilesRequested.connect(self.open_profiles)
         self.tray.settingsRequested.connect(self.open_settings)
         self.tray.diagnosticsRequested.connect(self.open_diagnostics)
         self.tray.aboutRequested.connect(self.open_about)
@@ -158,16 +169,19 @@ class DesktopApplication(QObject):
         self.tray.show()
         if shortcut_source_factory is not None:
             self._start_global_shortcuts(shortcut_source_factory)
+        self.open_dashboard()
         if self._is_first_launch:
             self.onboarding_dialog = FirstLaunchDialog()
+            onboarding_status = self.model_manager.snapshot.status.value
+            if isinstance(self.model_manager, LocalRFManager) and self.model_manager.path.is_file():
+                onboarding_status = "local_available"
             self.onboarding_dialog.set_model_status(
-                self.model_manager.snapshot.status.value,
-                "ML model installation will be available in a future update.",
+                onboarding_status,
+                "Model setup is optional and available from the dashboard.",
             )
             self.onboarding_dialog.continueRequested.connect(self._complete_onboarding)
+            self.onboarding_dialog.modelSetupRequested.connect(self._onboarding_model_setup)
             self.onboarding_dialog.show()
-        else:
-            self.open_dashboard()
 
     @staticmethod
     def _configure_logging(config_dir: Path):
@@ -189,6 +203,10 @@ class DesktopApplication(QObject):
         self._log_handler = None
 
     def activate(self, *, from_shortcut: bool = False) -> bool:
+        if self.experimental_ml_enabled and self.model_widget.observation_active:
+            self.model_widget.stop_observation()
+            self.model_widget.set_driven_status("Stopping observation. Start stabilization after it stops.")
+            return False
         acknowledge_output_recovery = False
         if self.runtime_controller.snapshot.recovery_required:
             answer = QMessageBox.question(
@@ -212,6 +230,17 @@ class DesktopApplication(QObject):
             shortcut_notification=from_shortcut,
             shortcut_target=True if from_shortcut else None,
         )
+
+    def set_experimental_ml(self, enabled):
+        self.experimental_ml_enabled = bool(enabled)
+        runtime = self.runtime_controller.runtime
+        if not enabled:
+            disable = getattr(runtime, "disable_ml_context", None)
+            if callable(disable):
+                disable()
+        elif self.model_widget.observation_active:
+            self.model_widget.stop_observation()
+        self._update_overview_diagnostics()
 
     def deactivate(self, *, from_shortcut: bool = False) -> bool:
         if from_shortcut:
@@ -262,12 +291,12 @@ class DesktopApplication(QObject):
             message = snapshot.error
         else:
             message = "ML model lifecycle status is reported by the model manager."
-        self.dashboard.set_ml_status(status)
-        self.settings_widget.set_ml_status(status, message)
+        self.dashboard.set_ml_status("local_available" if isinstance(self.model_manager, LocalRFManager)
+                                     and status == "not_available" and self.model_manager.path.is_file() else status)
         if self.onboarding_dialog is not None:
             self.onboarding_dialog.set_model_status(
                 status,
-                "ML model installation will be available in a future update."
+                "Model setup is optional and available from the dashboard."
                 if status == "not_configured"
                 else message,
             )
@@ -275,19 +304,27 @@ class DesktopApplication(QObject):
     def open_compact_panel(self) -> None:
         self.tray.open_panel()
 
-    def open_calibration(self) -> None:
-        self.open_dashboard()
-        self.dashboard.open_calibration()
 
-    def open_profiles(self) -> None:
+    def _onboarding_model_setup(self):
+        self._complete_onboarding()
+        if self.onboarding_dialog is None:
+            self.open_model()
+
+    def open_model(self):
         self.open_dashboard()
-        self.dashboard.open_profiles()
+        self.dashboard.open_model()
+
+    def open_profiles(self):
+        self.open_settings()
+        self.settings_widget.show_profiles(self.profiles_widget)
 
     def open_settings(self) -> None:
         self.open_dashboard()
         self.dashboard.open_settings()
 
     def open_diagnostics(self) -> None:
+        if not self.developer_mode:
+            return
         self.open_dashboard()
         self.dashboard.open_diagnostics()
         self.diagnostics_widget.refresh()
@@ -296,13 +333,12 @@ class DesktopApplication(QObject):
         self.open_dashboard()
         self.dashboard.open_about()
 
-    def recalibrate_profile(self, profile_id: str) -> None:
-        self.calibration_widget.set_profile_id(profile_id)
-        self.open_calibration()
-
-    def _on_profile_saved(self, profile_id: str) -> None:
-        self.dashboard.set_profile_summary(profile_id, "saved")
-        self.profiles_widget.refresh()
+    def save_strength(self, value: int) -> None:
+        if self._settings_worker is not None and self._settings_worker.isRunning():
+            self.dashboard.strength_feedback.setText("Settings are being saved. Try again shortly.")
+            return
+        self._strength_save_pending = True
+        self.save_settings(replace(self.settings, filter_strength=value))
 
     def save_settings(self, settings: AppSettings) -> None:
         if self._settings_worker is not None and self._settings_worker.isRunning():
@@ -333,16 +369,29 @@ class DesktopApplication(QObject):
 
     def _on_settings_saved(self, result: DesktopTaskResult) -> None:
         if result.error:
-            self.settings_widget.save_completed(self.settings, result.error)
+            if self._strength_save_pending:
+                self._strength_save_pending = False
+                self.dashboard.strength_feedback.setText("Smoothing was not saved: " + result.error)
+                self.dashboard.strength_feedback.show()
+            else:
+                self.settings_widget.save_completed(self.settings, result.error)
             self.logger.error("Settings save failed: %s", result.error)
             return
         self.settings = result.value
-        self.settings_widget.save_completed(self.settings)
+        if self._strength_save_pending:
+            self._strength_save_pending = False
+            self.settings_widget._settings = self.settings
+            self.dashboard._update_strength_pending()
+            self.dashboard.strength_feedback.setText("Smoothing saved for the next stabilization session.")
+            self.dashboard.strength_feedback.show()
+        else:
+            self.settings_widget.save_completed(self.settings)
+            self.dashboard._update_strength_pending()
         self.dashboard.minimize_to_tray = self.settings.minimize_to_tray
         self.logger.setLevel(getattr(logging, self.settings.log_level))
         config_directory = self.settings_store.path.parent
         profile_directory = self.settings.profile_directory or str(config_directory / "profiles")
-        self.calibration_profiles.profile_store.directory = Path(profile_directory)
+        self.profile_service.profile_store.directory = Path(profile_directory)
         self.profiles_widget.refresh()
 
     def _release_settings_worker(self, worker: DesktopTaskWorker) -> None:
@@ -351,20 +400,22 @@ class DesktopApplication(QObject):
         worker.deleteLater()
         self._finish_shutdown_if_idle()
 
+    def _finish_exit_after_install(self):
+        if self._exit_after_install:
+            self._exit_after_install = False
+            self.request_exit()
+
     def request_exit(self) -> None:
         if self._exit_requested:
             return
-        service = self.calibration_profiles
-        if service is not None and (service.has_active_calibration or service.has_unsaved_calibration):
-            answer = QMessageBox.question(
-                self.dashboard,
-                "Discard unfinished calibration?",
-                "Exiting will discard the active or unsaved calibration. Continue?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
-            )
-            if answer != QMessageBox.StandardButton.Yes:
-                return
+        if self.model_widget.observation_active:
+            self._exit_after_install = True
+            self.model_widget.stop_observation()
+            return
+        if self.model_widget.worker is not None:
+            self._exit_after_install = True
+            self.model_widget.cancel_install()
+            return
         self._exit_requested = True
         if not self._stop_global_shortcuts():
             self._exit_requested = False
@@ -384,14 +435,10 @@ class DesktopApplication(QObject):
     ) -> bool:
         if not independent and self._action_worker is not None and self._action_worker.isRunning():
             return False
-        before_close = None
-        if action == "close" and self.calibration_profiles is not None:
-            before_close = self.calibration_profiles.cancel_calibration
         worker = RuntimeActionWorker(
             self.runtime_controller,
             action,
             self,
-            before_close=before_close,
             acknowledge_output_recovery=acknowledge_output_recovery,
         )
         worker.completed.connect(
@@ -619,7 +666,28 @@ class DesktopApplication(QObject):
         self.dashboard.set_runtime_diagnostics(diagnostics)
         source = getattr(pipeline, "last_context_source", "fallback")
         context_source = "motion-feature fallback" if source == "fallback" else source
-        self.dashboard.set_ml_status(self.model_manager.snapshot.status.value, context_source)
+        model_status = self.model_manager.snapshot.status.value
+        if isinstance(self.model_manager, LocalRFManager) and model_status == "not_available" and self.model_manager.path.is_file():
+            model_status = "local_available"
+        self.dashboard.set_ml_status(model_status, context_source)
+        bridge = getattr(runtime, "bridge", None) if runtime is not None else None
+        if not self.experimental_ml_enabled:
+            detail = "ML assistance disabled. Fallback stabilization is available."
+        elif bridge is None:
+            detail = ("Experimental ML selected. Start stabilization to apply." if runtime is None
+                      else "Experimental ML selected. Restart stabilization to apply.")
+        else:
+            from .services.context_diagnostics import format_live_status
+            detail = format_live_status(bridge.status, getattr(pipeline, "last_context_decision", None))
+        self.model_widget.set_driven_status(detail)
+        decision = getattr(pipeline, "last_context_decision", None)
+        signature = (self.experimental_ml_enabled, getattr(bridge.status, "state", None) if bridge else None,
+                     decision[:2] + (decision[3],) if decision else None)
+        if signature != self._last_ml_context_status:
+            self._last_ml_context_status = signature
+            self.logger.info("ML context enabled=%s state=%s policy=%s",
+                self.experimental_ml_enabled, getattr(bridge.status, "state", None) if bridge else "disabled",
+                decision)
 
     def _log_runtime_diagnostics(self, snapshot: RuntimeSnapshot, *, force: bool = False) -> None:
         """Log coarse runtime health without recording mouse coordinates/events."""
@@ -678,6 +746,8 @@ class DesktopApplication(QObject):
             "processing_delays": getattr(diagnostics, "processing_delay_count", None),
             "output_failures": getattr(diagnostics, "output_failure_count", None),
             "coordinate_fallbacks": getattr(diagnostics, "coordinate_fallback_count", None),
+            "direction_guards": getattr(diagnostics, "direction_guard_count", None),
+            "invalid_raw_positions": getattr(diagnostics, "invalid_raw_count", None),
             "output_faulted": getattr(diagnostics, "output_faulted", None),
             "last_output_error": getattr(diagnostics, "last_output_error", None),
             "context_status": context_status,
@@ -759,7 +829,6 @@ def main(argv: list[str] | None = None) -> int:
             safe_start = (
                 desktop.runtime_controller.snapshot.status == RuntimeStatus.OFF
                 and desktop.runtime_controller.runtime is None
-                and desktop.calibration_profiles.capture._source is None
             )
             if safe_start:
                 desktop.request_exit()

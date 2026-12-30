@@ -12,7 +12,7 @@ from typing import Protocol
 ML_INTEGRATION_CONTRACT_VERSION = "1.0.0"
 
 # Exact ordering observed in 05_ML_MODELS/models/feature_columns.json.
-# Runtime extraction/windowing is not yet implemented in the desktop app.
+# Opt-in runtime extraction is provided by services/live_features.py.
 FEATURE_COLUMNS_V1: tuple[str, ...] = (
     "window_duration_sec", "n_events", "n_move_events", "n_press_events",
     "n_release_events", "n_double_click_events", "velocity_mean", "velocity_std",
@@ -50,7 +50,7 @@ class ModelUnavailableError(MLIntegrationError):
 
 @dataclass(frozen=True)
 class FeatureVector:
-    """One ordered window feature row produced by a future feature-window service."""
+    """One ordered window feature row from the live or offline feature pipeline."""
 
     feature_schema_version: str
     window_end_s: float
@@ -69,6 +69,12 @@ class FeatureVector:
                 raise ValueError(f"feature {FEATURE_COLUMNS_V1[index]} must be numeric.")
             if math.isinf(float(value)):
                 raise ValueError(f"feature {FEATURE_COLUMNS_V1[index]} cannot be infinite.")
+
+    @classmethod
+    def from_named(cls, schema_version: str, window_end_s: float, names, values):
+        if tuple(names) != FEATURE_COLUMNS_V1:
+            raise ValueError("Feature names or ordering differ from the canonical contract.")
+        return cls(schema_version, window_end_s, tuple(values))
 
     def as_mapping(self) -> dict[str, float]:
         return {name: float(value) for name, value in zip(FEATURE_COLUMNS_V1, self.values)}
@@ -178,8 +184,13 @@ class InferencePrediction:
     valid_until_s: float
     model_version: str
     feature_schema_version: str
+    confidence: float | None = None
 
     def __post_init__(self) -> None:
+        if self.confidence is not None:
+            _finite("confidence", self.confidence)
+            if not 0 <= self.confidence <= 1:
+                raise ValueError("confidence must be a probability in [0, 1].")
         if not isinstance(self.label, str) or not self.label:
             raise ValueError("label must be a nonempty string.")
         if isinstance(self.prediction_sequence, bool) or not isinstance(self.prediction_sequence, int) or self.prediction_sequence < 0:

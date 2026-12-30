@@ -1,19 +1,21 @@
 # Repository structure
 
-This document describes the integration checkout. See AUDIT/PROJECT_AUDIT.md for readiness and evidence boundaries.
+See the [developer handover](docs/DEVELOPER_HANDOVER.md) for ownership,
+[architecture](docs/ARCHITECTURE.md) for runtime flow and
+[external artifacts](docs/EXTERNAL_ARTIFACTS.md) for restoration.
 
-- 01_DATA_COLLECTION: browser collector, FastAPI/WebSocket backend and deployment docs.
-- 02_DATA_CLEANING: CSV cleaning and feature derivation source.
-- 03_SYNTHETIC_TREMOR_GENERATION: synthetic perturbation source. Its data directory is absent in this checkout.
-- 04_DATA_VALIDATION: validation source, RobustPDX references, historical reports; some referenced ignored run outputs are absent.
-- 05_ML_MODELS: offline windowing/features, schema, training/inference gates, tracked historical tables and a subset of window files. Corrected dated run paths are absent here.
-- 06_ADAPTIVE_KALMAN_FILTER: filter core, calibration/profile/replay and optional Windows I/O source/tests.
-- 07_DESKTOP_APPLICATION: PySide6 tray UI/services/tests and PyInstaller/Inno Setup definitions.
-- AUDIT: current combined repository audit and ML integration plan.
-- docs: research evidence, data/schema contracts, audit history and project records.
-- requirements and scripts: shared root Python environment setup and utility scripts.
-- tests: root collector, schema, feature and model-contract tests.
+- 01_DATA_COLLECTION — browser collector and FastAPI/WebSocket backend.
+- 02_DATA_CLEANING — cleaning and feature derivation scripts.
+- 03_SYNTHETIC_TREMOR_GENERATION — synthetic generation source.
+- 04_DATA_VALIDATION — signal and spatial validation.
+- 05_ML_MODELS — feature and label contracts, training and evaluation code.
+- 06_ADAPTIVE_KALMAN_FILTER — filters, policy, Windows I/O and tests.
+- 07_DESKTOP_APPLICATION — Qt UI, asynchronous inference, tests and packaging.
+- AUDIT and docs — evidence, contracts and decisions.
+- requirements, scripts and tests — shared environment and verification.
 
-The former `08_WEBSITE` directory contained only a static project/interface preview and had no shared code or dependency. It is excluded from the deliverable. The Phase 01 browser client is retained because it is a distinct data-collection interface.
-
-The repository uses a shared root .venv. Phase-specific requirements remain organized under root requirements/ and compatibility files; do not create per-phase environments. Source presence does not establish dataset lineage, model trust, native Windows behavior or user efficacy.
+Participant data, generated datasets, trained models and builds are supplied
+separately under appropriate access controls. The public checkout contains
+reviewed aggregate results and schemas. Preserve the repository-relative
+restoration paths recorded in the private manifests. The desktop can run
+without participant data or an ML model.

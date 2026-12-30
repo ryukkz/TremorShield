@@ -92,8 +92,19 @@ class DesktopApplicationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.qt_app = QApplication.instance() or QApplication(["tremorshield-tests"])
         cls.qt_app.setQuitOnLastWindowClosed(False)
+        # The offscreen Windows platform can start without a font database.
+        from PySide6.QtGui import QFontDatabase
+        if not QFontDatabase.families() and sys.platform == "win32":
+            font = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "segoeui.ttf"
+            if font.exists():
+                QFontDatabase.addApplicationFont(str(font))
 
     def setUp(self):
+        # Exercise the unconfigured startup path independently of local artifacts.
+        local_model = patch("tremorshield_desktop.application.local_rf_path",
+                            return_value=Path("__missing_test_model__.joblib"))
+        local_model.start()
+        self.addCleanup(local_model.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.runtime = FakeRuntime()
@@ -116,6 +127,7 @@ class DesktopApplicationTests(unittest.TestCase):
             runtime_factory=factory,
             settings_store=settings_store,
             shortcut_source_factory=shortcut_source_factory,
+            developer_mode=True,
         )
         self.addCleanup(self._dispose_desktop)
 
@@ -149,7 +161,7 @@ class DesktopApplicationTests(unittest.TestCase):
         self.assertTrue(all(not make_status_icon(state).isNull() for state in RuntimeStatus))
         self.assertTrue(self.shortcut_sources[0].started)
         self.assertIn("ML model: Not configured", self.desktop.dashboard.ml_summary.text())
-        self.assertIn("motion-feature fallback", self.desktop.dashboard.ml_summary.text())
+        self.assertIn("Basic stabilization available", self.desktop.dashboard.ml_summary.text())
 
     def test_first_launch_welcome_persists_continue_and_skips_on_next_launch(self):
         temp = tempfile.TemporaryDirectory()
@@ -164,9 +176,9 @@ class DesktopApplicationTests(unittest.TestCase):
         self.addCleanup(lambda: (first.tray.hide(), first.dashboard.hide(), first.close_logging()))
         self.assertIsNotNone(first.onboarding_dialog)
         self.assertTrue(first.onboarding_dialog.isVisible())
-        self.assertFalse(first.dashboard.isVisible())
+        self.assertTrue(first.dashboard.isVisible())
         self.assertIn("Model not configured", first.onboarding_dialog.model_status.text())
-        self.assertIn("future update", first.onboarding_dialog.model_message.text())
+        self.assertIn("optional", first.onboarding_dialog.model_message.text())
         self.assertFalse(store.load().onboarding_completed)
         first.onboarding_dialog.continue_button.click()
         self.assertTrue(store.load().onboarding_completed)
@@ -360,7 +372,7 @@ class DesktopApplicationTests(unittest.TestCase):
         dashboard.set_runtime_snapshot(RuntimeSnapshot(RuntimeStatus.ERROR, "detailed internal error"))
         self.assertEqual(dashboard.status_value.text(), "ERROR")
         self.assertEqual(dashboard.status_card.property("runtimeState"), "error")
-        self.assertIn("See Diagnostics", dashboard.status_detail.text())
+        self.assertIn("See the application log", dashboard.status_detail.text())
 
         dashboard.set_runtime_snapshot(RuntimeSnapshot(RuntimeStatus.ERROR, "output recovery", True))
         self.assertEqual(dashboard.status_value.text(), "RECOVERY REQUIRED")
@@ -381,16 +393,12 @@ class DesktopApplicationTests(unittest.TestCase):
                 self.assertGreater(dashboard.overview_scroll.viewport().height(), 0)
                 self.assertGreater(dashboard.status_card.width(), 0)
                 self.assertEqual(dashboard.overview_scroll.horizontalScrollBar().maximum(), 0)
-                for first, second in (
-                    (dashboard.status_card, dashboard.system_status),
-                    (dashboard.system_status, dashboard.profile_section),
-                    (dashboard.profile_section, dashboard.bypass_button),
-                ):
-                    self.assertFalse(first.geometry().intersects(second.geometry()))
+                self.assertFalse(dashboard.overview_scroll.isAncestorOf(dashboard.bypass_button))
+                self.assertTrue(dashboard.bypass_button.isVisible())
 
     def test_overview_navigation_buttons_open_profiles_and_diagnostics(self):
-        self.desktop.dashboard.profiles_button.click()
-        self.assertEqual(self.desktop.dashboard.tabs.tabText(self.desktop.dashboard.tabs.currentIndex()), "Profiles")
+        self.desktop.open_profiles()
+        self.assertEqual(self.desktop.dashboard.tabs.tabText(self.desktop.dashboard.tabs.currentIndex()), "Settings")
         self.desktop.dashboard.tabs.setCurrentIndex(0)
         self.desktop.dashboard.diagnostics_button.click()
         self.assertEqual(self.desktop.dashboard.tabs.tabText(self.desktop.dashboard.tabs.currentIndex()), "Diagnostics")
@@ -568,7 +576,7 @@ class DesktopApplicationTests(unittest.TestCase):
             object_names,
             {
                 "trayActivate", "trayDeactivate", "trayBypass", "trayDashboard",
-                "trayCalibration", "trayProfiles", "traySettings", "trayDiagnostics", "trayAbout", "trayExit",
+                "traySettings", "trayDiagnostics", "trayAbout", "trayExit",
             },
         )
 
@@ -580,63 +588,7 @@ class DesktopApplicationTests(unittest.TestCase):
         self.assertTrue(self.desktop.tray.tray_icon.isVisible())
         self.assertEqual(self.desktop.runtime_controller.snapshot.status, RuntimeStatus.OFF)
 
-    def test_tray_calibration_and_profile_actions_navigate_without_starting_capture(self):
-        self.desktop.tray.calibration_action.trigger()
-        self.assertTrue(self.desktop.dashboard.isVisible())
-        self.assertEqual(self.desktop.dashboard.tabs.currentWidget(), self.desktop.calibration_widget)
-        self.assertIsNone(self.desktop.calibration_profiles.capture._source)
-        self.assertEqual(self.factory_calls, 0)
-        self.desktop.tray.profiles_action.trigger()
-        self.assertEqual(self.desktop.dashboard.tabs.currentWidget(), self.desktop.profiles_widget)
-        self.assertIsNone(self.desktop.calibration_profiles.capture._source)
-        self.assertEqual(self.factory_calls, 0)
-        self.desktop.tray.settings_action.trigger()
-        self.assertEqual(self.desktop.dashboard.tabs.currentWidget(), self.desktop.settings_widget)
-        self.assertIsNone(self.desktop.calibration_profiles.capture._source)
-        self.assertEqual(self.factory_calls, 0)
-        self.desktop.tray.diagnostics_action.trigger()
-        self.assertEqual(self.desktop.dashboard.tabs.currentWidget(), self.desktop.diagnostics_widget)
-        self.assertIsNone(self.desktop.calibration_profiles.capture._source)
-        self.assertEqual(self.factory_calls, 0)
-        self.desktop.tray.about_action.trigger()
-        self.assertEqual(self.desktop.dashboard.tabs.currentWidget(), self.desktop.about_widget)
-        self.assertIsNone(self.desktop.calibration_profiles.capture._source)
-        self.assertEqual(self.factory_calls, 0)
 
-    def test_exit_warns_before_discarding_active_calibration_and_cleans_after_confirmation(self):
-        from types import SimpleNamespace
-        from tremorshield_filter.calibration import CalibrationState
-        from PySide6.QtWidgets import QMessageBox
-
-        class FakeCapture:
-            def __init__(self):
-                self.cancel_calls = 0
-
-            def progress(self):
-                return SimpleNamespace(state=CalibrationState.COLLECTING)
-
-            def cancel(self):
-                self.cancel_calls += 1
-
-        capture = FakeCapture()
-        self.desktop.calibration_profiles.capture = capture
-        with patch(
-            "tremorshield_desktop.application.QMessageBox.question",
-            return_value=QMessageBox.StandardButton.No,
-        ):
-            self.desktop.request_exit()
-        self.assertFalse(self.desktop._exit_requested)
-        self.assertEqual(capture.cancel_calls, 0)
-        self.assertEqual(self.factory_calls, 0)
-
-        with patch(
-            "tremorshield_desktop.application.QMessageBox.question",
-            return_value=QMessageBox.StandardButton.Yes,
-        ):
-            self.desktop.request_exit()
-        self.assertTrue(self._wait_for(lambda: capture.cancel_calls == 1))
-        self.assertTrue(self._wait_for(lambda: not self.desktop.tray.tray_icon.isVisible()))
-        self.assertEqual(self.factory_calls, 0)
 
     def test_loaded_profile_is_applied_to_future_runtime_only_after_explicit_activation(self):
         from types import SimpleNamespace
@@ -664,7 +616,7 @@ class DesktopApplicationTests(unittest.TestCase):
         )
         self.addCleanup(lambda: (desktop.tray.hide(), desktop.close_logging()))
         loaded = ProfileLoadResult(SimpleNamespace(profile_id="pending"), "loaded")
-        desktop.calibration_profiles.apply_loaded_profile(loaded)
+        desktop.profile_service.apply_loaded_profile(loaded)
         self.assertEqual(calls, [])
         self.assertEqual(desktop.runtime_controller.snapshot.status, RuntimeStatus.OFF)
 

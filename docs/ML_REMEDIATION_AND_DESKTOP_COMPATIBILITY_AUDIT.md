@@ -4,7 +4,7 @@ Updated 2026-12-17. This is a task report for the four remediation issues. Exper
 
 ## Repository baseline and preservation
 
-- Repository: `C:\Users\HP\Downloads\tremorshield (2)\tremorshield`
+- Repository: `[local path removed] (2)\tremorshield`
 - Branch / HEAD at start: `integration/ml-adaptive-kalman` / `747464f1b9c3c0b606f60e418259ec56ee7c9586`; upstream matched and the branch was synchronized.
 - The worktree already contained modified documentation, Phase 3 usage text, deletions of seven tracked historical feature CSVs, and untracked data, reports, and an earlier ML run. Those files were preserved and not staged as part of this issue.
 - `06_ADAPTIVE_KALMAN_FILTER/` and `07_DESKTOP_APPLICATION/` were inspected read-only; no files in either folder were modified.
