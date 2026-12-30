@@ -1,9 +1,5 @@
 # Desktop–ML integration plan
 
-## Current handover status
-
-Phase 4.2 is functionally verified for the supervised prototype. Live inference and bounded context-driven Q/R selection are implemented. Prediction expiry, fallback and runtime bypass remain possible. Extended native reliability and clinical effectiveness are unverified. See [developer handover](../docs/DEVELOPER_HANDOVER.md) and the project audit. The phase notes below retain historical implementation status.
-
 ## Runtime trace
 
 | Stage | Status | Source and connection |

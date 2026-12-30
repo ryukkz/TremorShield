@@ -1,409 +1,257 @@
-# Developer setup and operations
+# TREMORSHIELD Developer Setup
 
-## Prerequisites
+This guide sets up one repository-wide Python environment for the data/ML tools, Phase 06 filter, desktop application, and their portable tests. It is based on the current repository files. The desktop ML backend and native cursor behavior are not yet verified; completing setup does not load a model or enable cursor filtering.
 
-Mandatory for the Windows desktop workflow
+## A. Prerequisites
 
-- 64-bit Windows with PowerShell and Git for Windows. The prototype has been
-  exercised on a development Windows laptop. Windows 10/11 and other device,
-  DPI and multi-monitor configurations still need clean-machine validation.
-- CPython 3.12.10 x64, with the Python launcher. Install from
-  [python.org](https://www.python.org/downloads/release/python-31210/).
-  Select the 64-bit installer and include the launcher and pip. Use
-  [Git for Windows](https://git-scm.com/download/win) for Git.
-- Internet access to GitHub and official PyPI for a fresh installation.
-  No administrator privileges or participant data are needed for normal use.
+### Required
 
-Recommended, optional tools are [VS Code](https://code.visualstudio.com/),
-the Microsoft Python and Pylance extensions, and the PowerShell extension.
-In VS Code use Extensions to install them. Inno Setup is optional and needed
-only for the installer script. Native hook testing requires an interactive
-Windows desktop. Other platforms are not supported for native cursor I/O.
+- **Windows 10 or 11, 64-bit** for building/running the tray application and any native Windows hook work. The Phase 06 Windows I/O documentation states a conservative Windows 10 version 1803+ target, pending a release decision. Native hook and cursor output have not been verified across Windows configurations. Portable tests do not use the native hook, although this checkout does not declare a formal non-Windows support matrix.
+- **Python 3.12, 64-bit**, including the Windows `py` launcher. Repository setup uses `py -3.12`; the unified lock is labeled for Python 3.12, and ML metadata records scikit-learn 1.6.1 / NumPy 2.4.6. No `pyproject.toml`, `setup.py`, or `.python-version` defines another Python range.
+- **Git for Windows**, with access to the repository remote.
+- **PowerShell** for repository setup, launch, and build scripts. Windows PowerShell 5.1 or PowerShell 7 can run the checked-in `.ps1` scripts.
 
-## Clone and select a development branch
+### Optional
 
-Open PowerShell in a directory where you keep projects. These commands assume
-a new checkout. Use your assigned branch name if the team provides one.
+- Visual Studio Code or another Python-capable IDE/editor.
+- **Inno Setup 7** to build the Windows installer. The standalone executable build only requires the Python dependencies in the shared environment; the installer script can also find Inno Setup 6, though the documented setup targets 7. Set `INNO_SETUP_COMPILER` if `ISCC.exe` is not on `PATH` or in a recognized install directory.
+- The `py` launcher can be replaced with an explicitly selected Python 3.12 executable when creating `.venv`, but the checked-in setup script expects `py` or a `python` command.
 
-~~~powershell
-git --version
-py -3.12 --version
+No C/C++ compiler or separate Windows API package is declared as a prerequisite. Phase 06 uses Python `ctypes` for Win32 calls; PySide6 and PyInstaller are installed as wheels from the shared lock.
+
+## B. Clone and select a branch
+
+The configured repository remote is `https://github.com/ryukkz/TremorShield.git`. Coordinate branch selection with the team before starting integration work; do not assume `main` is the work branch.
+
+```powershell
 git clone https://github.com/ryukkz/TremorShield.git
 Set-Location TremorShield
-git switch main
-git pull --ff-only origin main
+git remote -v
+git fetch --all --prune
+git branch --all
+```
+
+The integration branch present in this checkout is `feature/adaptive-kalman-desktop`. Confirm with the team that it is still the assigned branch, then:
+
+```powershell
+git switch feature/adaptive-kalman-desktop
+git pull --ff-only
 git status --short --branch
-git switch -c feature/your-task
-~~~
+```
 
-For an existing checkout, inspect and preserve local changes before switching
-branches. Do not use a reset to discard work. All commands below run from the
-repository root unless stated otherwise.
+If the team assigns another branch, use that name instead. Before any pull or branch change in an existing checkout, inspect `git status` and preserve local changes. Do not work directly on another teammate's branch or merge into `main` without agreement.
 
-## Create and select the Python environment
+## C. Create and activate the shared virtual environment
 
-Check the exact interpreter and architecture first.
+All project phases use the repository-root `.venv`. Do not create phase-local environments.
 
-~~~powershell
-py -3.12 -c "import platform,struct; print(platform.python_version()); assert platform.python_version() == '3.12.10' and struct.calcsize('P') == 8"
-~~~
+From the repository root in PowerShell:
 
-For a new checkout, use the setup script to create .venv and install the lock.
-It checks the Python version, installs binary wheels from official PyPI and
-runs pip check. Do not run it over an environment you need to preserve.
+If `.venv` already exists, inspect its interpreter first and preserve it; do not recreate it as part of onboarding. The following creation command is for a clean checkout without `.venv`:
 
-~~~powershell
-.\scripts\setup.ps1
-.\.venv\Scripts\Activate.ps1
-python -m pip check
-python -c "import numpy,pandas,scipy,sklearn,joblib,PySide6; print(numpy.__version__,pandas.__version__,scipy.__version__,sklearn.__version__,joblib.__version__,PySide6.__version__)"
-~~~
-
-Alternatively, to create and install manually in a new checkout
-
-~~~powershell
+```powershell
 py -3.12 -B -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip --version
-python -m pip --isolated install --index-url https://pypi.org/simple --only-binary=:all: -r requirements-lock.txt
-python -m pip check
+python -m pip install --upgrade pip
+python --version
+python -c "import sys; print(sys.executable); print(sys.prefix)"
+```
+
+Install the resolved repository dependencies as described in section D. When finished:
+
+```powershell
 deactivate
-~~~
+```
 
-Activation is optional when invoking .\.venv\Scripts\python.exe directly.
-If activation is blocked by policy, use that executable. Where permitted by
-your organization, a session-only alternative is
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned.
-Do not change machine-wide policy. In VS Code open the repository folder,
-run **Python: Select Interpreter**, and select
-.venv\Scripts\python.exe. Reopen the terminal and check
-python -c "import sys; print(sys.executable)".
+Activation is optional. Commands can use `.\.venv\Scripts\python.exe` directly, which avoids PowerShell execution-policy issues and makes the interpreter explicit.
 
-## Dependency files
+Command Prompt equivalents:
 
-Install requirements-lock.txt for the shared desktop, collector, research,
-testing and packaging environment. requirements.txt includes
-requirements/all.txt, which groups base, ml, collector and desktop inputs.
-The numbered module requirements and 05_ML_MODELS/requirements-runtime.txt
-are narrower specifications, not replacements for the desktop lock.
-requirements/desktop-environment-before.txt is a historical snapshot.
-The lock pins Python-compatible packages including NumPy 2.5.3, SciPy 1.18.1,
-pandas 3.0.5, scikit-learn 1.9.1, joblib 1.6.0, PySide6 Essentials 6.12.1
-and PyInstaller 6.22.3. Keep model compatibility and the lock aligned when
-proposing changes. The repository ignores .venv and other local environments.
+```bat
+py -3.12 -B -m venv .venv
+.venv\Scripts\activate.bat
+python -m pip install --upgrade pip
+python --version
+python -c "import sys; print(sys.executable); print(sys.prefix)"
+deactivate
+```
 
-## Optional local model
+The existing `scripts/setup.ps1` creates `.venv` if absent, installs `requirements-lock.txt`, and runs `pip check`:
 
-Basic stabilization works without a model. The approved prototype artifact
-must be supplied separately by the model owner through a trusted channel.
-There is no approved public download URL or automatic installation flow.
-The filename is random_forest.joblib, size 221854034 bytes, SHA-256
-072a70b25278044b60437ac13327b2f2c42679ba50f6ffe0b19ccdcd3d89fed8.
-The local source path is 05_ML_MODELS/models/random_forest/random_forest.joblib.
-The runtime requires the pinned Python and numerical library versions above,
-the 46 ordered columns in 05_ML_MODELS/models/feature_columns.json and
-ml_schema.json in the same directory. Training metadata is recorded in
-05_ML_MODELS/models/training_metadata.json. Only load the trusted approved file.
-Joblib deserialization can execute code.
+```powershell
+.\scripts\setup.ps1
+```
 
-From the repository root, enter the path to the separately supplied file.
-The following checks it before copying and refuses to overwrite an existing
-destination. If the file is already installed, verify it with Get-FileHash.
+On a fresh machine, the direct `py -3.12` commands above make the required interpreter selection explicit. The setup script does not install Python itself. If the Python Launcher is unavailable, verify that `python --version` is 3.12 before running the setup script; its fallback to a `python` command does not independently enforce the version. Alternatively, invoke the installed Python 3.12 executable explicitly to create `.venv`.
 
-~~~powershell
-$source = Read-Host 'Full path to the approved random_forest.joblib'
-$expected = '072a70b25278044b60437ac13327b2f2c42679ba50f6ffe0b19ccdcd3d89fed8'
-if ((Get-Item -LiteralPath $source).Length -ne 221854034) { throw 'Size mismatch' }
-if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne $expected) { throw 'Hash mismatch' }
-$destination = '.\05_ML_MODELS\models\random_forest\random_forest.joblib'
-if (Test-Path -LiteralPath $destination) { throw 'Destination already exists; inspect it first' }
-New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
-Copy-Item -LiteralPath $source -Destination $destination
-Get-FileHash -LiteralPath $destination -Algorithm SHA256
-~~~
+## D. Dependencies and installation
 
-To verify loading and one synthetic feature prediction without cursor output,
-use the source model check below. The backend verifies the
-hash and contract before loading. A missing or corrupt model prevents ML
-loading; independent stabilization remains available. The full evaluation
-script scripts/validate_final_random_forest.py additionally requires the
-exact authorized training/test files and run manifest plus the matching saved prediction CSV. Do not run it on
-substitute data or load historical models.
+The repository already has a shared dependency layout; no new dependency file is needed for onboarding.
 
-## Launch and shutdown
+| File | Purpose |
+| --- | --- |
+| `requirements-lock.txt` | Canonical, resolved, pinned environment for Python 3.12. This is the reproducible install source. |
+| `requirements.txt` | Convenience entry point to `requirements/all.txt`. |
+| `requirements/all.txt` | Includes shared base, ML, collector and desktop groups. |
+| `requirements/base.txt` | NumPy, pandas and SciPy used by shared data/filter phases. |
+| `requirements/ml.txt` | Base plus joblib, scikit-learn, plotting, and Hugging Face Hub dependencies. |
+| `requirements/collector.txt` | Includes `01_DATA_COLLECTION/backend/requirements.txt`. |
+| `requirements/desktop.txt` | PySide6 Essentials and PyInstaller. |
+| `05_ML_MODELS/requirements*.txt`, `02_DATA_CLEANING/requirements.txt` | Compatibility entry points forwarding to root groups/lock; they do not define separate environments. |
 
-~~~powershell
+For the complete developer setup, install the lock once in the root `.venv`:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+.\.venv\Scripts\python.exe -m pip check
+```
+
+Or use `.\scripts\setup.ps1`, which performs the locked installation and consistency check. `requirements-lock.txt` is the reproducible choice; `requirements.txt` is a group-based convenience declaration and resolves transitive packages at install time.
+
+For a smaller task-specific install, use the existing groups in the same `.venv`, for example `pip install -r requirements/base.txt -r requirements/desktop.txt`. The full lock is recommended for running all project tests. Do not install both legacy phase locks into a second venv.
+
+There is no separate production ML inference requirements file yet. The current model manager uses the standard library HTTP client, and no real model backend has been supplied. ML development dependencies are present in the full lock, but that does not prove a future model's serialization/runtime dependencies are packaged correctly. `huggingface_hub` is included in the ML group for ML tools; current desktop downloading is implemented separately and does not require it.
+
+## E. Verify the environment
+
+Run these from the repository root after installation:
+
+```powershell
+.\.venv\Scripts\python.exe --version
+.\.venv\Scripts\python.exe -c "import sys; print(sys.executable); assert sys.version_info[:2] == (3, 12)"
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -c "import numpy, pandas, scipy, sklearn, PySide6; print('NumPy', numpy.__version__); print('pandas', pandas.__version__); print('SciPy', scipy.__version__); print('scikit-learn', sklearn.__version__); print('PySide6', PySide6.__version__)"
+```
+
+The expected interpreter path ends in `TremorShield\.venv\Scripts\python.exe`. On Windows, `ctypes.windll` is available from the standard library. The native adapter does not need `pywin32`; it imports Windows APIs only when native operations are explicitly created.
+
+## F. Run the desktop application
+
+From the repository root in PowerShell:
+
+```powershell
 .\scripts\run_desktop.ps1
-~~~
+```
 
-The dashboard and tray open with stabilization and experimental ML OFF.
-For a supervised check, enable Balanced stabilization with ML off first.
-Use ordinary movement and clicks. If control becomes unexpected, use
-Emergency bypass immediately. Ctrl+Alt+S enables and Ctrl+Alt+D disables
-stabilization. Enable experimental ML and restart stabilization to apply
-it. Check the ML Assistance page for fresh, confirmed and fallback states.
-Close the dashboard to the tray; use the tray Exit action to stop all workers.
-Settings and logs are under %APPDATA%\TREMORSHIELD. No elevation is required.
-To inspect the latest log in PowerShell
+The script sets `PYTHONPATH` for the desktop and Phase 06 source trees and runs `python -m tremorshield_desktop` through the shared `.venv`. The package also has a module entry point, but the script is the verified source-tree launch command.
 
-~~~powershell
-Get-Content -LiteralPath (Join-Path $env:APPDATA 'TREMORSHIELD\logs\tremorshield.log') -Tail 80
-~~~
+The tray application starts with stabilization OFF. Closing the dashboard hides it; use the tray menu's **Exit** action to shut down and release application resources. Do not use real cursor output as a setup check.
 
-Review logs for private input before sharing. If the app still runs after
-closing the window, use the tray icon and choose Exit.
+On Windows, user data is stored under `%APPDATA%\TREMORSHIELD`:
 
-## Portable tests
+- `settings.json` — persisted preferences.
+- `profiles\` — saved profiles by default; the user can select another directory.
+- `logs\tremorshield.log` — application log.
+- `models\` — model cache location defined by `ModelManager` when a trusted deployment is configured.
 
-~~~powershell
-.\scripts\run_portable_tests.ps1
-~~~
+The cache may not exist until a configured model is prepared. Source assets are read from the repository; packaged assets are bundled separately from persistent user data.
 
-This runs the root, Phase 06 and desktop unittest suites with the shared
-interpreter. Native tests are opt-in and excluded from normal discovery.
-Tests use mocks unless explicitly authorized for the local model. Do not
-enable native cursor injection in automated tests. To run a focused suite
+Phase 06 replay/experiments are available through Python modules and scripts under `06_ADAPTIVE_KALMAN_FILTER/experiments/` and the package source. See `06_ADAPTIVE_KALMAN_FILTER/README.md` and `DEVELOPMENT_PLAN.md` for supported replay commands; most experiment scripts write reports and are not needed to launch the desktop app.
 
-~~~powershell
-.\.venv\Scripts\python.exe -B -m unittest discover -s 07_DESKTOP_APPLICATION/tests -p test_live_context_integration.py
-.\.venv\Scripts\python.exe -B -m unittest discover -s 06_ADAPTIVE_KALMAN_FILTER/tests
-~~~
+The documented seeded Stage 4 run is:
 
-## Standalone Windows build
+```powershell
+.\.venv\Scripts\python.exe -B 06_ADAPTIVE_KALMAN_FILTER\experiments\run_stage4_validation.py
+```
 
-The build requires the approved local model and the locked environment.
-It verifies the model before packaging and bundles the schema and runtime.
+It writes `06_ADAPTIVE_KALMAN_FILTER/experiments/results/stage4_validation.json`; inspect the script and existing output before rerunning if you need to preserve a prior report.
 
-~~~powershell
-.\scripts\build_desktop.ps1
-$exe = '.\07_DESKTOP_APPLICATION\dist\standalone\TREMORSHIELD\TREMORSHIELD.exe'
-Get-FileHash -LiteralPath $exe -Algorithm SHA256
-$report = Join-Path (Get-Location) '07_DESKTOP_APPLICATION\build\model-check.json'
-$p = Start-Process -FilePath $exe -ArgumentList @('--packaging-model-check', ('"' + $report + '"')) -Wait -PassThru
-$p.ExitCode
-Get-Content -LiteralPath $report
-~~~
+## G. Tests
 
-Keep the entire TREMORSHIELD directory together. The model check loads the
-approved model and predicts a synthetic vector without mouse output.
-Run the packaged startup smoke check without enabling mouse output
+Run from the repository root with the shared interpreter:
 
-~~~powershell
-$p = Start-Process -FilePath $exe -ArgumentList "--packaging-smoke-test" -Wait -PassThru
-$p.ExitCode
-~~~
+```powershell
+# Root repository contract/artifact/collector tests
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 
-Exit code 0 indicates the safe startup check passed. The optional Inno Setup
-prototype can be built after the standalone build with
-.\scripts\build_installer.ps1. Install ISCC.exe or set
-INNO_SETUP_COMPILER to its full path first.
-A clean Windows machine test remains necessary. The PyInstaller warning
-for scipy.special._cdflib is recorded in the project audit. The existing
-Inno Setup script is retained for future packaging work; an installer is
-outside the current prototype handoff.
+# Phase 06 portable filter and mocked Windows I/O tests
+.\.venv\Scripts\python.exe -B -m unittest discover -s 06_ADAPTIVE_KALMAN_FILTER\tests -v
 
-## Troubleshooting and safe development
+# Desktop tests, including fake ML integration tests
+.\.venv\Scripts\python.exe -B -m unittest discover -s 07_DESKTOP_APPLICATION\tests -v
 
-- Python not recognized — install the x64 launcher from python.org, reopen
-  PowerShell and run py -0p and Get-Command python to inspect interpreters.
-- Wrong Python version — check py -3.12 --version and the interpreter in
-  .venv. Create a fresh environment only after preserving the old one.
-- Package conflicts — run pip check in the root environment and reinstall
-  from the lock using official PyPI. Report the exact error and version.
-- Qt startup failure — check PySide6 Essentials and the platform plugin
-  installation. Use the complete standalone directory.
-- Import errors — run from the repository root using the supplied scripts.
-- Model rejected — verify its size, hash and exact dependencies. Keep ML
-  off until the approved artifact is available.
-- Native hook or output failure — bypass immediately, inspect
-  %APPDATA%\TREMORSHIELD\logs\tremorshield.log, and avoid elevation or
-  repeated hook installation as a workaround.
-- Set TREMORSHIELD_DEV_DIAGNOSTICS to 1 in the current PowerShell session
-  to expose developer diagnostics. Remove the variable after testing.
+# Focused ML integration contract/manager/worker tests
+.\.venv\Scripts\python.exe -B -m unittest discover -s 07_DESKTOP_APPLICATION\tests -p test_ml_integration.py -v
+```
 
-~~~powershell
-$env:TREMORSHIELD_DEV_DIAGNOSTICS = '1'
-.\scripts\run_desktop.ps1
-Remove-Item Env:TREMORSHIELD_DEV_DIAGNOSTICS
-~~~
+There is no repository-wide pytest configuration or one-command recursive test target. Run all three suites for a broad portable check. The root model-artifact tests use temporary fake bytes and mocks; they do not deserialize the repository's model artifacts. The desktop ML tests use fake downloaders/backends; they do not contact Hugging Face or load a real model.
 
-Preserve existing Git changes. Review git status and git diff before
-staging. Use separate output directories for research runs and never
-commit participant data, logs, environments, builds or the approved
-large model. Native testing should use a supervised session on unsaved
-work-free screens with emergency bypass available.
+Audit run on 2026-12-16: root suite completed 37/37 tests successfully using the shared root .venv. The previously recorded 21/22 failure describes an older checkout/run and is superseded by this result; rerun all documented suites after source changes. Root tests use fixtures/mocks and do not deserialize supplied model artifacts.
 
-## Fresh installation verification
+The opt-in native test at `06_ADAPTIVE_KALMAN_FILTER/tests_windows/test_win32_native.py` installs a passive native mouse hook and uninstalls it. It is skipped by default and is not part of setup verification. Do not run it as a routine environment check. It requires an interactive Windows session and explicit opt-in; it is not a cursor-output test. Portable mocks do not verify native hook behavior.
 
-The restricted retry encountered WinError 10013. With network access, the NumPy 2.5.3 Windows wheel download stalled and was interrupted. A fresh install remains unverified. Retry the pinned official PyPI installation above on a reliable network and run pip check. Do not change pins to work around the stall.
+## H. ML integration prerequisites
 
-## Distribution roadmap
+Read [ML_INTEGRATION_CONTRACT.md](ML_INTEGRATION_CONTRACT.md) before changing the ML boundary. It documents:
 
-The planned TREMORSHIELD_Setup.exe wizard installs the core application with basic Adaptive Kalman stabilization. A separate optional ML component will support offline import of the approved model after integrity and compatibility checks. Online hosting, download progress and cancellation, updates, onboarding, uninstall and an official download website remain future work.
+- `services/ml_contract.py`: `FeatureVector`, deployment records, model and prediction contracts, and the current 46-feature ordering.
+- `services/model_manager.py`: pinned artifact downloads, digest checks, per-user cache and offline reuse. It does not deserialize a model.
+- `services/inference_service.py`: dedicated asynchronous worker with a bounded pending window queue.
+- `services/prediction_adapter.py`: model/schema/label/sequence/time checks and conversion to Phase 06 `InteractionContext`.
+- Feature schema: `05_ML_MODELS/models/feature_columns.json`.
+- Training metadata: `05_ML_MODELS/models/training_metadata.json`.
 
+The offline window configuration is in `05_ML_MODELS/common/windowing.py`; a production desktop feature-window builder and stable shared extractor API are not available. Browser `clientX/clientY` training coordinates and Windows physical desktop pixels have unresolved scale semantics. The ML teammate must provide an agreed shared extractor, coordinate/event/timestamp rules, versioned schema, and golden event-to-feature fixtures with an approved numeric tolerance before live features can be integrated. Do not create a second feature implementation or invent conversion rules.
 
-## Verify the approved model without mouse output
+`ML_TEAM_HANDOFF.md` is not present in this checkout. The handoff requirements are being maintained in `ML_INTEGRATION_CONTRACT.md` itself. The actual model backend is not integrated; onboarding must not download a model automatically.
 
-The identifier is actual_final_windows_4model_actualFinalML. After verifying
-the trusted artifact and restoring it as described above, run the source check
+## I. Model and Hugging Face status
 
-From the repository root, verify source model loading and one synthetic
-46-feature prediction without starting mouse I/O
+Future deployment requires a repository ID, immutable revision, exact artifact layout, model/schema versions, pinned runtime, and a trusted digest for every downloaded file. `ModelManager` caches per-user under `%APPDATA%\TREMORSHIELD\models` and can reuse a verified compatible cache while offline. A download requires an explicitly supplied deployment configuration; no model is configured by default.
 
-~~~powershell
-$report = Join-Path $env:TEMP 'tremorshield-model-check.json'
-.\.venv\Scripts\python.exe -B -c "import sys,runpy; sys.path[:0]=['07_DESKTOP_APPLICATION/src','06_ADAPTIVE_KALMAN_FILTER/src']; f=runpy.run_path('07_DESKTOP_APPLICATION/packaging/entrypoint.py'); raise SystemExit(f['packaging_model_check'](sys.argv[1]))" $report
-if ($LASTEXITCODE -ne 0) { throw 'Model check failed' }
-Get-Content -LiteralPath $report
-~~~
+Hash checking does not establish artifact authenticity. Trusted hashes must arrive through an independently authenticated/signed release channel. Do not load arbitrary `.joblib`/pickle files or fetch a model during developer setup. Model artifacts present in `05_ML_MODELS/models/` are not proof of approved release provenance or desktop compatibility. Production backend, artifact trust configuration, feature parity, and actual inference remain pending.
 
-For long-term distribution, consider a GitHub Releases asset with an
-explicit version, published checksum and appropriate access controls after
-approval of redistribution rights. Do not commit the binary to Git.
-Privately shared cloud storage is a temporary alternative, with restricted
-access and the checksum communicated through a trusted channel. No public
-download URL is currently approved.
+## J. Git workflow
 
-The intended installer distributes the core application separately from the
-optional ML component. Future work includes offline import, optional online
-download with progress and cancellation, integrity and compatibility checks,
-and safe fallback when the model is absent. These features remain planned.
+Use the branch assigned by the team. Before starting work:
 
-
-## Focused verification
-
-Run these from the repository root after setup. The research suite has one
-known KNN pipeline-order assertion failure. The full portable runner reports
-that failure with a nonzero exit code. The feature test uses a synthetic
-golden fixture included in the repository.
-
-~~~powershell
-$python = '.\.venv\Scripts\python.exe'
-& $python -B -m unittest discover -s tests
-& $python -B -m unittest discover -s 05_ML_MODELS/tests -p test_feature_extraction.py
-& $python -B -m unittest discover -s 06_ADAPTIVE_KALMAN_FILTER/tests
-& $python -B -m unittest discover -s 07_DESKTOP_APPLICATION/tests
-~~~
-
-For opt-in real-model checks, restore the trusted approved model first and
-verify its checksum. These tests exercise inference with controlled inputs.
-Keep native cursor injection disabled during automated testing.
-
-~~~powershell
-$env:TREMORSHIELD_TEST_LOCAL_RF = '1'
-try {
-    foreach ($pattern in @('test_inference_reliability.py', 'test_live_context_integration.py', 'test_local_rf_observation.py', 'test_runtime_reliability.py')) {
-        & .\.venv\Scripts\python.exe -B -m unittest discover -s 07_DESKTOP_APPLICATION/tests -p $pattern
-        if ($LASTEXITCODE -ne 0) { throw "Test failed: $pattern" }
-    }
-} finally {
-    Remove-Item Env:TREMORSHIELD_TEST_LOCAL_RF -ErrorAction SilentlyContinue
-}
-~~~
-
-Expected prior results were 157 filter tests, 153 desktop passes and four
-opt-in skips, and 26 opt-in test passes. Results may change with code or
-environment changes. Native behavior requires supervised manual testing.
-
-## Git workflow
-
-Check the working tree before switching branches. Preserve any uncommitted
-work and coordinate with the team when the checkout has local changes.
-From a clean checkout on main, update with a fast-forward only, then create
-a feature branch with an agreed name.
-
-~~~powershell
+```powershell
 git status --short --branch
-git switch main
-git pull --ff-only origin main
-git switch -c feature/your-task
-~~~
+git fetch origin --prune
+git branch --all
+```
 
-After making changes and running relevant tests, review the diff and stage
-only the intended files. Replace the example file with the actual path.
+After coordinating the branch name:
 
-~~~powershell
-git diff
-git add -- path/to/changed-file
-git diff --cached
-git commit -m "Describe the change"
-git push -u origin feature/your-task
-~~~
+```powershell
+git switch <assigned-feature-branch>
+git pull --ff-only
+```
 
-On GitHub open the repository, select the pushed branch and choose Compare
-& pull request. Set the base to main and the compare branch to your feature
-branch. Describe the change, test
-results and remaining limitations. Keep datasets, models, logs, builds and
-environments out of commits. Report issues with the commit, platform,
-reproduction steps and sanitized logs. Historical privacy remediation is
-separate from the current file tree. Coordinate changes to shared history
-with the repository owner.
+Preserve existing uncommitted work. Review `git diff` and `git diff --cached` before staging; stage only intended files. Commit verified logical changes with a clear message. Coordinate changes to ML/filter contracts with the owning teammate. Do not switch another developer's checkout, merge/rebase/reset/stash over their work, or merge to `main` without team agreement.
 
-## Collector and research workflows
+## K. Troubleshooting
 
-The collector is a separate local FastAPI service. From the repository root,
-start it in one terminal and open http://127.0.0.1:8000/ in a browser
+| Problem | Safe next step |
+| --- | --- |
+| `py` or Python is not found | Install 64-bit Python 3.12 from the approved source with the Python Launcher option, reopen PowerShell, and verify `py -3.12 --version`. Do not silently build `.venv` with another version. |
+| Wrong interpreter is active | Use `deactivate`, then run `py -3.12 -m venv .venv` only if `.venv` does not already exist, or explicitly invoke `.\.venv\Scripts\python.exe`. Do not delete an existing environment without inspecting it. |
+| PowerShell blocks activation | Activation is optional. Use the root `.venv\Scripts\python.exe` directly; avoid changing the machine-wide execution policy. |
+| Missing or conflicting package | From the repository root, run the locked install and `pip check` using `.venv`; report the exact error and Python version if it remains. Do not add ad hoc packages to the lock without review. |
+| PySide6 import/window problem | Confirm `PySide6-Essentials` is installed from the root lock, run the desktop test suite, and launch through `scripts/run_desktop.ps1`. For Qt plugin errors, include the full diagnostic and Windows version when asking for help. |
+| Desktop/Phase 06 import error | Run from the repository root and use `scripts/run_desktop.ps1`, which configures `PYTHONPATH`; run tests from their documented discovery roots. Do not copy source folders into site-packages. |
+| Test discovery finds no tests | Check the exact `-s` directory and use the root `.venv` Python. Native tests use a separate `tests_windows` directory and are intentionally excluded from portable discovery. |
+| Win32 permissions/hook issue | First separate portable mock failures from native failures. Do not elevate privileges or repeatedly install hooks as a workaround. Native behavior is not verified; coordinate a controlled Windows test with the maintainer. |
+| Model artifact missing or rejected | Normal app setup and tests do not require a model. Ask the ML teammate for an approved immutable release and authenticated trust metadata. Never bypass hash checks or load an untrusted pickle artifact. |
+| Hugging Face download fails | No download is part of onboarding. Verify that the release supplied the correct repository/revision, access method and trusted manifest; preserve the offline app path and ask the release owner if metadata is missing. |
+| Installer cannot be built | The executable build and tests do not require Inno Setup. Install the approved Inno Setup version or set `INNO_SETUP_COMPILER` to its `ISCC.exe`, then rerun the installer script. |
 
-~~~powershell
-.\.venv\Scripts\python.exe -B -m uvicorn main:app --app-dir 01_DATA_COLLECTION/backend --host 127.0.0.1 --port 8000
-~~~
+## Build commands
 
-Stop it with Ctrl+C. Collection creates local data. Obtain consent and
-authorization before collecting or sharing participant information. See the
-module README and the private data manifest for collection and storage rules.
+These optional Windows packaging commands use the same root `.venv`:
 
-Research scripts require authorized inputs and may write large outputs. Inspect
-their options first. These help commands do not train or generate data
+```powershell
+.\scripts\build_desktop.ps1
+.\scripts\build_installer.ps1  # requires Inno Setup / ISCC.exe
+```
 
-~~~powershell
-.\.venv\Scripts\python.exe -B 03_SYNTHETIC_TREMOR_GENERATION/scripts/run_pipeline.py --help
-.\.venv\Scripts\python.exe -B 04_DATA_VALIDATION/scripts/run_validation.py --help
-.\.venv\Scripts\python.exe -B 05_ML_MODELS/scripts/train_models.py --help
-.\.venv\Scripts\python.exe -B 05_ML_MODELS/scripts/evaluate_models.py --help
-~~~
+The executable is written to `07_DESKTOP_APPLICATION/dist/TREMORSHIELD.exe`; the installer is `07_DESKTOP_APPLICATION/packaging/output/TREMORSHIELD-Setup.exe`. Packaging checks do not verify native hooks, cursor output, or real model inference.
 
-For an authorized cleaned input with timestamps in seconds, generation can be
-run with an explicit new output directory. Verify the unit against the input
-manifest first. The example uses a private location outside the checkout
 
-~~~powershell
-$inputFile = Read-Host 'Full path to authorized cleaned CSV'
-$out = Join-Path $env:LOCALAPPDATA ('TremorShieldResearch\generation-' + (Get-Date -Format yyyyMMdd-HHmmss))
-.\.venv\Scripts\python.exe -B 03_SYNTHETIC_TREMOR_GENERATION/scripts/run_pipeline.py --input $inputFile --timestamp-unit seconds --outdir $out
-~~~
+### Developer diagnostics
 
-Validation requires the corresponding train, test and metadata CSVs. Use
---train, --test, --metadata and --outdir with authorized paths. Training
-requires a matching generation directory. Evaluation requires its matching
-run directory and generation directory. Follow the module documentation and
-record provenance; never overwrite a previous research run.
-
-For an authorized new validation or training run, supply the matching paths.
-These commands can consume significant CPU, memory and disk. They are not
-part of ordinary desktop setup.
-
-~~~powershell
-$train = Read-Host 'Full path to generated train_combined.csv'
-$test = Read-Host 'Full path to generated test_combined.csv'
-$metadata = Read-Host 'Full path to generated tremor_metadata.csv'
-$base = Join-Path $env:LOCALAPPDATA ('TremorShieldResearch\run-' + (Get-Date -Format yyyyMMdd-HHmmss))
-.\.venv\Scripts\python.exe -B 04_DATA_VALIDATION/scripts/run_validation.py --train $train --test $test --metadata $metadata --outdir (Join-Path $base 'validation')
-$generation = Read-Host 'Full path to the matching generation directory'
-.\.venv\Scripts\python.exe -B 05_ML_MODELS/scripts/train_models.py --generation-dir $generation --output-root (Join-Path $base 'training')
-$run = Read-Host 'Full path to the resulting training run directory'
-.\.venv\Scripts\python.exe -B 05_ML_MODELS/scripts/evaluate_models.py --run-dir $run --generation-dir $generation --output-dir (Join-Path $base 'evaluation')
-~~~
-
-The cleaning entry point 02_DATA_CLEANING/scripts/final_clean.py uses
-configured repository data paths and writes combined output. Review its
-paths and preserve existing results before running it on authorized inputs.
-
-## Verification scope
-
-The paths, options and script behavior in this guide were reviewed against
-the current source. Prior development-machine checks are recorded in the
-handover and audit. Fresh-machine dependency installation, collector launch,
-native interaction and standalone deployment still require independent
-validation. A prior clean install was interrupted by network access; retry
-with the pinned versions on a reliable connection. Do not substitute packages
-to make installation appear successful.
+Set `$env:TREMORSHIELD_DEV_DIAGNOSTICS = "1"` before launching the desktop
+to show the technical Diagnostics tab and overview health indicators.
+Remove the environment variable to restore the ordinary interface.
+Diagnostics do not start stabilization. Existing profile files can still
+be loaded and applied explicitly while the filter is off or bypassed.
